@@ -4,15 +4,15 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <channel>
 <title>Lyra</title>
 <item>
-<title>Lyra 2.1</title>
-<sparkle:version>3</sparkle:version>
-<sparkle:shortVersionString>2.1</sparkle:shortVersionString>
+<title>Lyra 2.2</title>
+<sparkle:version>4</sparkle:version>
+<sparkle:shortVersionString>2.2</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
 <sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Lyra/releases</sparkle:fullReleaseNotesLink>
-<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.1/Lyra.dmg" length="4853248" type="application/octet-stream" sparkle:edSignature="yqJuiP3Lw+sHuPJSMA4WvkEQ6jYsIC4uArE/4JwDs+DQhCYOSn3vfo1w6+StMJjXIBbhuO91J5TuPNWqRWmRAQ=="></enclosure>
+<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.2/Lyra.dmg" length="4282880" type="application/octet-stream" sparkle:edSignature="AWCSAJhl6vYy/g0jnsGuLFfwJ4lJSavh8QcARNptWf2JsT/5NxvUom8ip3B3vRycgQHP3tkthDKESsQEnCvSBg=="></enclosure>
 </item>
 </channel>
 </rss><!-- sparkle-signatures:
-edSignature: MCh1CX9iafs/H+zIFR0zT9kx7yRzHJnGWir4Lw+wOKDqAcSvf7Zjadu9teP0e0RlJzRr6zP19o+Mf4ToJUEhBQ==
+edSignature: q2cBeW1+phcyfrBzjIRqIYsHjvpnnYDQhjQceQNmk3okVHz0h2So9FK3yCzdE1aczdD2T/p5qS3dy7igHg3TDA==
 length: 989
 -->
