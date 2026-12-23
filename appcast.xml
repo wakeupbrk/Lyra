@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+<channel>
+<title>Lyra</title>
+<item>
+<title>Lyra 2.1</title>
+<sparkle:version>3</sparkle:version>
+<sparkle:shortVersionString>2.1</sparkle:shortVersionString>
+<sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+<sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Lyra/releases</sparkle:fullReleaseNotesLink>
+<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.1/Lyra.dmg" length="4853248" type="application/octet-stream" sparkle:edSignature="yqJuiP3Lw+sHuPJSMA4WvkEQ6jYsIC4uArE/4JwDs+DQhCYOSn3vfo1w6+StMJjXIBbhuO91J5TuPNWqRWmRAQ=="></enclosure>
+</item>
+</channel>
+</rss><!-- sparkle-signatures:
+edSignature: MCh1CX9iafs/H+zIFR0zT9kx7yRzHJnGWir4Lw+wOKDqAcSvf7Zjadu9teP0e0RlJzRr6zP19o+Mf4ToJUEhBQ==
+length: 989
+-->
