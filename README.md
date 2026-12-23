@@ -1,0 +1,143 @@
+<div align="center">
+
+<img src="screenshots/icon.png" width="112" alt="Lyra icon: red quote marks on a white tile">
+
+# Lyra
+
+**The words of your song, moving across your Mac.**
+
+<a href="https://github.com/wakeupbrk/Lyra/releases/latest/download/Lyra.dmg"><img src="screenshots/download.svg" alt="Download Lyra for Mac" width="290"></a>
+
+macOS 14 or later · Apple silicon and Intel · 10 free minutes every day
+
+**Open the download → Drag Lyra into Applications → Open it there → Play a song**
+
+[Styles](#24-ways-to-move) · [Backgrounds](#18-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
+
+![Lyrics animating word by word over a red silk background](screenshots/reel.gif)
+
+</div>
+
+## Get started
+
+<img align="right" src="screenshots/panel.png" width="230" alt="Lyra's menu bar panel">
+
+1. [Download the installer](https://github.com/wakeupbrk/Lyra/releases/latest/download/Lyra.dmg) and double-click **Lyra.dmg**.
+2. Drag **Lyra** onto the **Applications** folder in the window. If you're replacing an older copy, quit it first.
+3. Open **Lyra** from Applications and play something in **Spotify** or **Apple Music**.
+4. macOS asks whether Lyra may control your music app. Choose **Allow**. Lyra uses it to read the song name and the playback position.
+
+Look for the **❞ quote mark** in your menu bar. Pick **Overlay**, **Cinema** or **Wallpaper** there and turn it on.
+
+<details>
+<summary><strong>Mac blocked the first launch?</strong></summary>
+
+<br>
+
+Lyra hasn't been notarized by Apple, so macOS warns you the first time. If you trust this download, try to open Lyra once, then go to **System Settings → Privacy & Security**, find Lyra and choose **Open Anyway**.
+
+</details>
+
+<details>
+<summary><strong>No words on screen?</strong></summary>
+
+<br>
+
+- Check **System Settings → Privacy & Security → Automation** and allow Lyra to control Spotify or Music.
+- Not every song has timed lyrics. In **Medium** or **Pro** you can add your own `.lrc` file with **Add lyrics…** in the Studio.
+- Instrumental songs stay quiet on purpose.
+
+</details>
+
+<br clear="right">
+
+## Three places for your lyrics
+
+| Mode | What it does |
+|---|---|
+| **Overlay** | Words float above your windows, with nothing behind them. Clicks go straight through. |
+| **Cinema** | Fills the whole screen. Click anywhere or press Esc to leave. |
+| **Wallpaper** | Plays behind your windows and desktop icons, all day long. |
+
+## The Studio
+
+![The Studio window with a live preview, lyric styles and colors](screenshots/studio.jpg)
+
+Try styles, colors, fonts and backgrounds on a live preview. Choose how much you want to see:
+
+- **Basic:** the essentials, hand-picked.
+- **Medium:** every style, color and background.
+- **Pro:** every control there is, down to camera keyframes.
+
+The menu bar panel follows the same level, so a simple app gets a simple menu.
+
+## 24 ways to move
+
+![All 24 lyric styles](screenshots/styles.jpg)
+
+Can't choose? **Auto mix** picks a new move for every phrase, and **Font mix** does the same with the typefaces.
+
+## 18 backgrounds
+
+![All 18 backgrounds](screenshots/backgrounds.jpg)
+
+Colors come from the album cover, or pick one of 16 themes. Turn on **New one every song** and the background melts into a different one whenever the song changes.
+
+## Easy on your Mac
+
+<img align="right" src="screenshots/preferences.png" width="230" alt="Lyra's preferences">
+
+| Power | Frame rate | Good for |
+|---|---:|---|
+| **Auto** | Adapts | Everyone. Follows your battery, heat and graphics chip. |
+| **Smooth** | Up to 120 fps | Fast displays, plugged in |
+| **Balanced** | Up to 60 fps | Working on battery |
+| **Saver** | 30 fps | Gaming and older Macs |
+
+Find it under **Preferences → Power**. The real frame rate depends on your display and what else is running.
+
+<br clear="right">
+
+## Free time and unlocking
+
+Lyra is free for **10 minutes every day**. Time only counts while lyrics are showing and music is playing, and it starts over the next day.
+
+- **Have an invite code?** Click **Invite code** in the panel or the Studio. It unlocks Lyra on that Mac.
+- **Buying Lyra ($9.99) is coming soon.** The button is already there, but you can't pay yet.
+
+## Controls
+
+| Action | How |
+|---|---|
+| Open the panel | Click the quote mark in the menu bar |
+| Lyrics on or off, from anywhere | **⌃ ⌥ ⌘ L** |
+| Leave Cinema | Click the screen or press **Esc** |
+| Change style, font, colors, background | The panel's **Lyrics** tab, or the Studio |
+| Start with your Mac | **Preferences → Launch at login** |
+| Quit | **Quit** in the panel (⌘Q while it's open) |
+
+## Updates
+
+Lyra checks for a new version once a day and asks before installing it. Under **Preferences → Update checks** (Medium and Pro) you can make that automatic or manual, and **Check for updates** looks right away. Updates are signed, and Lyra refuses any that aren't.
+
+After an update macOS may ask again whether Lyra can control your music app.
+
+## Privacy
+
+- Lyra has no account, no ads and no tracking.
+- To find lyrics it sends the song's title, artist, album and length to [LRCLIB](https://lrclib.net), a free lyrics database. Turn off **Get lyrics automatically** to stop that.
+- Album covers are loaded from your music service. Update checks fetch one small file from GitHub.
+- Your settings stay on your Mac.
+
+## Good to know
+
+- Lyra is made and tested on an Apple silicon Mac. The Intel version is included but hasn't been tried on a real Intel Mac yet. If something looks off, please [open an issue](https://github.com/wakeupbrk/Lyra/issues).
+- This page holds the download, the pictures and the update feed. The source code isn't public.
+- The pictures use Lyra's own sample verse.
+- Lyra isn't affiliated with Spotify, Apple or LRCLIB.
+
+## Credits
+
+Typefaces: [Inter](https://rsms.me/inter/), Anton, Archivo Black, Barlow Condensed, Bowlby One, Outfit, TASA Orbiter and Unbounded, all under the SIL Open Font License. Updates use [Sparkle](https://sparkle-project.org). Their licenses are in the [licenses](licenses) folder.
+
+© 2026 wakeupbrk. All rights reserved.
