@@ -12,7 +12,7 @@ macOS 14 or later · Apple silicon and Intel · 10 free minutes every day
 
 **Open the download → Drag Lyra into Applications → Open it there → Play a song**
 
-[Styles](#24-ways-to-move) · [Backgrounds](#18-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
+[Styles](#22-ways-to-move) · [Backgrounds](#14-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
 
 ![Lyrics animating word by word over a red silk background](screenshots/reel.gif)
 
@@ -56,7 +56,7 @@ Lyra hasn't been notarized by Apple, so macOS warns you the first time. If you t
 | Mode | What it does |
 |---|---|
 | **Overlay** | Words float above your windows, with nothing behind them. Clicks go straight through. |
-| **Cinema** | Fills the whole screen. Click anywhere or press Esc to leave. |
+| **Cinema** | Fills the whole screen and hides the pointer. Click anywhere or press Esc to leave. |
 | **Wallpaper** | Plays behind your windows and desktop icons, all day long. |
 
 ## The Studio
@@ -71,21 +71,21 @@ Try styles, colors, fonts and backgrounds on a live preview. Choose how much you
 
 The menu bar panel follows the same level, so a simple app gets a simple menu.
 
-## 24 ways to move
+## 22 ways to move
 
-![All 24 lyric styles](screenshots/styles.jpg)
+![All 22 lyric styles](screenshots/styles.jpg)
 
-Can't choose? **Smart mix** follows the song: ballads glide, rap snaps and the chorus hits harder. **Font mix** changes the typeface from line to line. Both are on when you start.
+Can't choose? **Smart mix** follows the song: ballads glide, rap snaps and the chorus hits harder. **Font mix** gives every line one of ten typefaces, and a word sung again and again flips through them five times a second. **Smart size** keeps quiet lines small and lets the chorus fill the screen. All three are on when you start.
 
 ## Lyrics in many languages
 
 Japanese, Chinese, Korean, Arabic, Persian, Hebrew, Thai, Hindi, Azerbaijani, Russian and more. Each gets a bold typeface that matches, and Arabic, Persian and Hebrew run from right to left. The first time you open the Studio, Lyra offers a 65 MB download of matching fonts. Skip it and Lyra uses the ones on your Mac.
 
-## 18 backgrounds
+## 14 backgrounds
 
-![All 18 backgrounds](screenshots/backgrounds.jpg)
+![All 14 backgrounds](screenshots/backgrounds.jpg)
 
-Colors come from the album cover, or pick one of 16 themes. With **New one every song**, the background melts into a different one whenever the song changes. It's on when you start.
+Colors come from the album cover, or pick one of 16 themes. **Color mix** drifts smoothly from color to color while the song plays. With **New one every song**, the background melts into a different one whenever the song changes. It's on when you start.
 
 ## Easy on your Mac
 
@@ -122,7 +122,7 @@ Lyra is free for **10 minutes every day**. Time only counts while lyrics are sho
 
 ## Updates
 
-Lyra checks for a new version once a day and asks before installing it. Under **Preferences → Update checks** (Medium and Pro) you can make that automatic or manual, and **Check for updates** looks right away. Updates are signed, and Lyra refuses any that aren't.
+Lyra checks for a new version once a day and asks before installing it. Under **Preferences → Update checks** (Medium and Pro) you can make that automatic or manual, and **Check for updates** at the top of the panel looks right away. After an update Lyra shows you what's new. Updates are signed, and Lyra refuses any that aren't.
 
 After an update macOS may ask again whether Lyra can control your music app.
 
