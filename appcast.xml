@@ -4,15 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <channel>
 <title>Lyra</title>
 <item>
-<title>Lyra 2.3</title>
-<sparkle:version>5</sparkle:version>
-<sparkle:shortVersionString>2.3</sparkle:shortVersionString>
+<title>Lyra 2.4</title>
+<sparkle:version>6</sparkle:version>
+<sparkle:shortVersionString>2.4</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Color in motion</h2><h3>New</h3><ul><li><b>Color mix.</b> Colors drift smoothly while the song plays. Find it under Colors.</li><li><b>New backgrounds.</b> Redrawn from scratch and always moving, from Chrome and Lava to Stars, Rain and Galaxy.</li><li><b>Smart size.</b> Quiet lines sit back, the chorus goes big, and held notes grow while they are sung.</li><li><b>Ten fonts in Font mix.</b> Seven new ones join, from Didot to SignPainter.</li><li><b>Repeated words flip fonts.</b> Sing a word twice or more in a row and it changes font five times a second.</li></ul><h3>Fixed and improved</h3><ul><li><b>Cinema hides the pointer.</b> It comes back as soon as you move it.</li><li><b>Updates in the menu.</b> Check for a new version, and see what changed, from the menu bar.</li><li><b>Repeated lines keep their font.</b> They no longer change it at random each time.</li><li><b>Letters stay on screen.</b> Tall fonts no longer run off the bottom or into the next row.</li><li><b>Cleaner picture.</b> No film grain on new installs. Stack and Card are gone.</li></ul>]]></description>
 <sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Lyra/releases</sparkle:fullReleaseNotesLink>
-<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.3/Lyra.dmg" length="4615168" type="application/octet-stream" sparkle:edSignature="8ibuKyPxIGiYmqU3GVopieHnLgy62+/D+Pp1FwDL44fw6+ex8QP1JRBuvnVaw2BAXwb/fuYcFuQQ4lw9lmwvDA=="></enclosure>
+<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.4/Lyra.dmg" length="4669952" type="application/octet-stream" sparkle:edSignature="q5rMwCD8zOmbwTUxgXi4LlkbWhz78nzVC3b+HLxUEBdol5oPzdPDBjnuMeUHfcxuCwahxqmK5X/F5ydgfQKHCQ=="></enclosure>
 </item>
 </channel>
 </rss><!-- sparkle-signatures:
-edSignature: z+LdLijhBGEomqUlrSNNGNGrBzeqh3/dv/dUsIP44NLqVcFaweFwlrwv26NrX6SKtw13AtTmvUv7q+Texf7pBQ==
-length: 989
+edSignature: +AdlR6pQupi/8gabcFbnX4ziPqNMWHSlKuv5AWsVqROweQvQFLzDrrGfbgmk3CoSO7nTXqkOvvMjX5HCgqe9AQ==
+length: 2317
 -->
