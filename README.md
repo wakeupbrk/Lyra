@@ -137,7 +137,7 @@ After an update macOS may ask again whether Lyra can control your music app.
 
 - Lyra is made and tested on an Apple silicon Mac. The Intel version is included but hasn't been tried on a real Intel Mac yet. If something looks off, please [open an issue](https://github.com/wakeupbrk/Lyra/issues).
 - This page holds the download, the pictures and the update feed. The source code isn't public.
-- The pictures use Lyra's own sample verse.
+- The pictures use Lyra's own sample words.
 - Lyra isn't affiliated with Spotify, Apple, Google, LRCLIB or AMLL.
 
 ## Credits
