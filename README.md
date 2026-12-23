@@ -14,7 +14,7 @@ macOS 14 or later · Apple silicon and Intel · 10 free minutes every day
 
 [Styles](#22-ways-to-move) · [Backgrounds](#14-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
 
-![Lyrics animating word by word over a red silk background](screenshots/reel.gif)
+![Lyrics moving word by word in different styles, fonts, colors and backgrounds](screenshots/reel.gif)
 
 </div>
 
