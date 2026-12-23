@@ -87,14 +87,14 @@ Colors come from the album cover, or pick one of 16 themes. Turn on **New one ev
 
 <img align="right" src="screenshots/preferences.png" width="230" alt="Lyra's preferences">
 
-| Power | Frame rate | Good for |
-|---|---:|---|
-| **Auto** | Adapts | Everyone. Follows your battery, heat and graphics chip. |
-| **Smooth** | Up to 120 fps | Fast displays, plugged in |
-| **Balanced** | Up to 60 fps | Working on battery |
-| **Saver** | 30 fps | Gaming and older Macs |
+Choose under **Preferences → Power** how hard Lyra works:
 
-Find it under **Preferences → Power**. The real frame rate depends on your display and what else is running.
+- **Auto** follows your battery, heat and graphics chip. It's the default, and right for most people.
+- **Smooth** draws up to 120 frames per second.
+- **Balanced** draws up to 60, and is lighter on the battery.
+- **Saver** draws 30 with a softer picture, for gaming and older Macs.
+
+The real frame rate depends on your display and what else is running.
 
 <br clear="right">
 
