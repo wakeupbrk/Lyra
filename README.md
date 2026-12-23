@@ -75,13 +75,17 @@ The menu bar panel follows the same level, so a simple app gets a simple menu.
 
 ![All 24 lyric styles](screenshots/styles.jpg)
 
-Can't choose? **Auto mix** picks a new move for every phrase, and **Font mix** does the same with the typefaces.
+Can't choose? **Smart mix** follows the song: ballads glide, rap snaps and the chorus hits harder. **Font mix** changes the typeface from line to line. Both are on when you start.
+
+## Lyrics in many languages
+
+Japanese, Chinese, Korean, Arabic, Persian, Hebrew, Thai, Hindi, Azerbaijani, Russian and more. Each gets a bold typeface that matches, and Arabic, Persian and Hebrew run from right to left. The first time you open the Studio, Lyra offers a 65 MB download of matching fonts. Skip it and Lyra uses the ones on your Mac.
 
 ## 18 backgrounds
 
 ![All 18 backgrounds](screenshots/backgrounds.jpg)
 
-Colors come from the album cover, or pick one of 16 themes. Turn on **New one every song** and the background melts into a different one whenever the song changes.
+Colors come from the album cover, or pick one of 16 themes. With **New one every song**, the background melts into a different one whenever the song changes. It's on when you start.
 
 ## Easy on your Mac
 
@@ -125,8 +129,8 @@ After an update macOS may ask again whether Lyra can control your music app.
 ## Privacy
 
 - Lyra has no account, no ads and no tracking.
-- To find lyrics it sends the song's title, artist, album and length to [LRCLIB](https://lrclib.net), a free lyrics database. Turn off **Get lyrics automatically** to stop that.
-- Album covers are loaded from your music service. Update checks fetch one small file from GitHub.
+- To find lyrics it sends the song's title, artist, album and length to [LRCLIB](https://lrclib.net), a free lyrics database. If that has no word timing, Lyra looks in [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), a public collection on GitHub: it searches a copy of the index on your Mac and downloads only the matching file. Turn off **Get lyrics automatically** to stop both.
+- Album covers are loaded from your music service. Update checks fetch one small file from GitHub, and the optional language fonts come from Google's font collection there.
 - Your settings stay on your Mac.
 
 ## Good to know
@@ -134,7 +138,7 @@ After an update macOS may ask again whether Lyra can control your music app.
 - Lyra is made and tested on an Apple silicon Mac. The Intel version is included but hasn't been tried on a real Intel Mac yet. If something looks off, please [open an issue](https://github.com/wakeupbrk/Lyra/issues).
 - This page holds the download, the pictures and the update feed. The source code isn't public.
 - The pictures use Lyra's own sample verse.
-- Lyra isn't affiliated with Spotify, Apple or LRCLIB.
+- Lyra isn't affiliated with Spotify, Apple, Google, LRCLIB or AMLL.
 
 ## Credits
 
