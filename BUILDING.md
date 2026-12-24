@@ -60,6 +60,6 @@ Menu.swift holds the menu bar panel and windows. Lyrics.swift finds lyrics, Sync
 
 ## Review
 
-bash test.sh runs timing and matching checks. The copy that dev.sh builds accepts --check for windowless rendering, with --colors, --backdrops, --turn, --levels, --languages, --fontpack, --flow, --sheet, --surface, --fonts, --timing, --movie or --album to run one part and --out for the folder. --sync plays a recording muted, with a browser's position errors, and prints how far the words are off; start it from a terminal that may record system audio. --measure alone opens Studio and prints real presentation intervals.
+bash test.sh runs timing and matching checks. The copy that dev.sh builds accepts --check for windowless rendering, with --colors, --backdrops, --turn, --levels, --languages, --fontpack, --flow, --sheet, --surface, --fonts, --timing, --movie or --album to run one part and --out for the folder. --sync plays a recording muted, with a browser's position errors, and prints how far the words are off; start it from a terminal that may record system audio. --modal shows a small wallpaper in the corner for a few seconds and makes sure messages don't stop it. --measure alone opens Studio and prints real presentation intervals.
 
 Physical monitor changes, Spaces, Mission Control, sleep and wake, long sessions and gaming overhead remain unverified. Lyra has no distribution certificate or notarization.

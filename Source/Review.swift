@@ -71,6 +71,10 @@ extension Model {
       try checkColors(out)
       return
     }
+    if args.contains("--modal") {
+      try checkModal()
+      return
+    }
     if args.contains("--menus") {
       checkMenus(out)
       return

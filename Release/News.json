@@ -1,5 +1,5 @@
 {
-  "version": "2.6",
+  "version": "2.6.1",
   "title": "Now with YouTube",
   "groups": [
     {
@@ -25,6 +25,11 @@
     {
       "name": "Fixed",
       "items": [
+        {
+          "icon": "display",
+          "name": "Wallpaper stays on",
+          "text": "Checking for updates no longer turns the Wallpaper black."
+        },
         {
           "icon": "wrench.and.screwdriver",
           "name": "No more sudden quit",
