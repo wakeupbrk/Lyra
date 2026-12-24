@@ -27,7 +27,7 @@ strip -x -S "$W/arm64" "$W/x86_64" 2>/dev/null
 lipo -create "$W/arm64" "$W/x86_64" -output "$A/Contents/MacOS/LYRA"
 cp -X Icon/Info.plist "$A/Contents/Info.plist"
 cp -X Release/News.json "$A/Contents/Resources/"
-cp -X Fonts/[!.]*.ttf Fonts/[!.]*-OFL.txt Icon/Lyra.icns "$A/Contents/Resources/"
+cp -X Fonts/[!.]*.ttf Fonts/[!.]*-OFL.txt Icon/Lyra.icns Source/Visuals/[!.]*.jpg "$A/Contents/Resources/"
 bash shaders.sh "$A/Contents/Resources"
 cp "$W/sdk/LICENSE" "$A/Contents/Resources/Sparkle-LICENSE.txt"
 ditto "$W/sdk/Sparkle.framework" "$A/Contents/Frameworks/Sparkle.framework"

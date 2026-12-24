@@ -113,6 +113,15 @@ extension Model {
     precondition(!rotating && light.scene == 3)
     (look, light) = (Look(), Lighting(rotate: nil))
 
+    // The page for songs without words: Basic, off, everything, and allowed but hearing nothing.
+    var quiet = [NSBitmapImageRep]()
+    for (l, v, hear, dead) in [(0, nil, false, false), (0, 0, false, false), (1, 5, true, false), (2, nil, true, true)] as [(Int, Int?, Bool, Bool)] {
+      (light.level, light.visual, light.hear, deaf) = (l, v, hear, dead)
+      quiet.append(shot(VisualPicker().padding(18).frame(width: 286).background(Skin.panel)))
+    }
+    (light.level, light.visual, light.hear, deaf) = (0, nil, nil, false)
+    try sheet(quiet, "Visualizers.png")
+
     Swatches.shared.refresh()
     Shelf.shared.refresh()
     var rooms = [NSBitmapImageRep]()

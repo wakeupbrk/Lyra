@@ -77,6 +77,7 @@ class Model: ObservableObject {
       // lyrics had just arrived looked like a fault.
       let first = score.words.first?.start ?? 0
       curtain = first > 2.4 ? min(8.6, first - 0.3) : 0
+      if !score.words.isEmpty { quiet(nil) }
     }
   }
   // Whether motion and light follow what kind of song it is.
@@ -89,6 +90,11 @@ class Model: ObservableObject {
     }
   }
   var curtain = 0.0  // until when the title card is up
+  @Published var hush: Hush?  // why this song has no words; nil while it has some, or nobody knows yet
+  var hushAt = 0.0  // how long the song had been on when that was known
+  @Published var deaf = false  // visualizers may listen but hear nothing
+  let deck = Deck()
+  var trial: (id: Int, until: Double)?  // just picked in the settings: shown in the Studio for a moment
   var score = Score([]), titleScore = Score([])
   @Published var chrome = false
   var youtube: Bool {
@@ -261,6 +267,8 @@ class Model: ObservableObject {
       }
     }
     overhear()
+    Hearing.shared.tend(self, now)
+    if deaf != Hearing.shared.deaf { deaf = Hearing.shared.deaf }
     reconcile()
   }
   func reconcile() {
@@ -292,6 +300,7 @@ class Model: ObservableObject {
     lookup?.cancel()
     lines = []
     untimed = nil
+    quiet(nil)
     guard let tr = track else {
       status = "Listening for Spotify, Music and YouTube"
       return
@@ -308,11 +317,14 @@ class Model: ObservableObject {
       return
     }
     status = "No lyrics yet"
+    // Unless they are looked up now, there won't be any.
+    quiet(online || asked ? .missing : .off)
     // Adverts and podcasts arrive without an artist.
     guard asked || (online && tr.known), !tr.name.isEmpty,
       !tr.artist.isEmpty
     else { return }
     status = "Finding lyrics…"
+    quiet(nil)
     lookup = Task { @MainActor in
       for attempt in 0..<3 {
         let found = await tr.lyrics()
@@ -328,15 +340,19 @@ class Model: ObservableObject {
         case .words(let text):
           untimed = text
           status = "Words found, not timed yet"
+          quiet(.untimed)
           return
         case .instrumental:
           status = "Instrumental"
+          quiet(.instrumental)
           return
         case .none:
           status = "No lyrics for this song yet"
+          quiet(.missing)
           return
         case .offline:
           status = "Can't reach the lyrics service"
+          quiet(.offline)
           try? await Task.sleep(for: .seconds(4 * (attempt + 1)))
           if Task.isCancelled { return }
         }
@@ -361,6 +377,7 @@ class Model: ObservableObject {
       name: u.deletingPathExtension().lastPathComponent, artist: "Local", album: "", source: "File",
       time: 0, playing: true)
     titleScore = Self.title(track)
+    origin = CACurrentMediaTime()
     artwork(u)
     load()
     DispatchQueue.global(qos: .utility).async {

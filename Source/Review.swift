@@ -84,6 +84,11 @@ extension Model {
       try checkSync()
       return
     }
+    if let what = option("--visuals") {
+      setvbuf(stdout, nil, _IOLBF, 0)
+      try checkVisuals(what, out)
+      return
+    }
     if args.contains("--levels") {
       try checkLevels(out)
       return

@@ -593,3 +593,23 @@ fragment Paper mergeFragment(Screen v [[stage_in]],texture2d<float> backs [[text
  return {(f+b*(1.-f.a))*view[1].x};
 }
 #endif
+// The small label of a song without words: its shade, its lines of text, and four little bars.
+struct Tag {float4 rect;float4 look;float4 bars;}; // rect in 0...1 of the picture, y down; look: how visible, what (0 shade, 1 text, 2 bars), size in pixels
+struct Tagged {float4 position [[position]];float2 at;};
+vertex Tagged labelVertex(uint i [[vertex_id]],constant Tag &g [[buffer(0)]]){
+ float2 q=float2(i&1,i>>1),p=g.rect.xy+q*g.rect.zw;
+ return {float4(p.x*2.-1.,1.-p.y*2.,0,1),q};
+}
+fragment float4 labelFragment(Tagged v [[stage_in]],texture2d<float> words [[texture(0)]],constant Tag &g [[buffer(0)]]){
+ constexpr sampler s(filter::linear,address::clamp_to_zero);
+ if(g.look.y>1.5){
+  float n=v.at.x*4.,i=clamp(floor(n),0.,3.),h=g.bars[int(i)];
+  float2 px=g.look.zw/float2(4.,1.);
+  float2 d=abs(float2(n-i-.5,1.-v.at.y-h*.5))*px-float2(.27,h*.5)*px+.27*px.x;
+  float e=length(max(d,0.))+min(max(d.x,d.y),0.)-.27*px.x;
+  return float4(.96,.95,.92,1)*saturate(.5-e)*g.look.x;
+ }
+ if(g.look.y>.5)return words.sample(s,v.at)*g.look.x;
+ float2 q=(v.at-.5)*3.3;
+ return float4(0,0,0,saturate(.62*g.look.x*max(exp(-dot(q,q)*2.2)-.0025,0.)+(hash2(v.position.xy)-.5)/255.));
+}

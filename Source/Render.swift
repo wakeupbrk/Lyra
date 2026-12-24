@@ -63,6 +63,15 @@ final class Stage: MTKView, MTKViewDelegate {
   var plates = [MTLTexture]()
   var fields: [MTLTexture?] = [nil, nil]  // the backdrop, and the one it is replacing
   private var crossing: (Int, Int)?, odd = false, lit = -1  // lit: the backdrop in fields[0]
+  let bill = Bill(), caption = Caption()  // songs without words, see Visuals.swift
+  private var heard = Hearing.Moment()
+  // What the Dock takes from the left and the bottom of the wallpaper, in pixels.
+  private func dock() -> CGSize {
+    guard offline == nil, Model.shared.mode == 3, window is OutputPanel, let s = window?.screen else { return covered }
+    let k = drawableSize.height / max(1, bounds.height)
+    return CGSize(width: (s.visibleFrame.minX - s.frame.minX) * k, height: (s.visibleFrame.minY - s.frame.minY) * k)
+  }
+  var covered = CGSize.zero, eased = false  // checks only: a pretend Dock, and changes that take their time
   var melt: (Int, Double)?  // checks only: the old backdrop and how far it has gone
   var slow = 0, fast = 0, cap = 120
   var overlay = false, last = CACurrentMediaTime()
@@ -138,7 +147,7 @@ final class Stage: MTKView, MTKViewDelegate {
   private func pace(_ now: Double) {
     let m = Model.shared
     let hz = window?.screen?.maximumFramesPerSecond ?? 60
-    if now - last > 1.6 / Double(min(hz, cap)) {
+    if now - last > 1.6 / Double(min(hz, cap, max(1, preferredFramesPerSecond))) {
       slow += 1
       fast = 0
     } else {
@@ -155,7 +164,10 @@ final class Stage: MTKView, MTKViewDelegate {
     }
     last = now
     let b = m.budget
-    let fps = tile != nil ? min(60, b.fps) : m.active ? min(b.fps, cap, hz) : b.idle
+    // Visualizers are made of sixtieths of a second.
+    // They go on moving through a pause, so they stay smooth; only a long one saves power.
+    let going = tile == nil && bill.act != nil ? Hearing.shared.paused < 60 : m.active
+    let fps = tile != nil || bill.act != nil ? min(60, going ? b.fps : 30) : m.active ? min(b.fps, cap, hz) : b.idle
     if preferredFramesPerSecond != fps { preferredFramesPerSecond = fps }
   }
   // The picture may be drawn smaller than the display and scaled up, which saves the most work.
@@ -181,10 +193,17 @@ final class Stage: MTKView, MTKViewDelegate {
     pace(now)
     // Between songs the wallpaper keeps its light and no words. The sample verse is for the Studio.
     let output = tile == nil && window is OutputPanel
+    let plain = tile == nil && self.scene == nil  // the real picture, not a thumbnail
     let silent = output && m.track == nil && !m.preview
     let sample = !silent && (tile != nil || m.preview || m.track == nil)
     var t = m.time
-    let title = !sample && !silent && (m.score.words.isEmpty || t < m.curtain)
+    // A song without words opens with its title too. Then a visualizer takes over, with a small label.
+    let bare = plain && !sample && !silent && m.score.words.isEmpty
+    let since = m.reviewTime ?? now - m.origin
+    let known = m.hush != nil || since >= 9
+    let title = !sample && !silent && (bare ? since < m.cardEnd : t < m.curtain)
+    if bare { t = since }
+    let trial = plain && !output && offline == nil ? m.trial.flatMap { now < $0.until ? $0.id : nil } : nil
     if tile != nil, m.reviewTime == nil {
       t = (now - m.origin).truncatingRemainder(dividingBy: demoLength)
     }
@@ -193,14 +212,14 @@ final class Stage: MTKView, MTKViewDelegate {
     let tone = tile != nil && offline != nil ? m.tone : m.tone(now)
     let palette = tone.glow
 
-    let wanted = sample ? demoScore : title ? m.titleScore : silent ? Self.none : m.score
+    let wanted = trial != nil ? Self.none : sample ? demoScore : title ? m.titleScore : silent ? Self.none : m.score
     let veil = turnover(wanted, &t, now)
     motion.font = look.font
     motion.weight = look.weight ?? 0
     motion.fluid = !title && look.fluid != false
     motion.inks = tone.inks
     motion.asp = asp
-    let pulse = Int(t * 50)
+    let pulse = Int((bare ? m.time : t) * 50)
     let audio = (!sample && m.analysis.indices.contains(pulse)) ? m.analysis[pulse] : Pulse()
     motion.bass = audio.bass
     motion.hit = audio.hit
@@ -233,6 +252,11 @@ final class Stage: MTKView, MTKViewDelegate {
     }
 
     if scene != nil { motion.out.removeAll(keepingCapacity: true) }
+    if plain, !overlay {
+      // Until it is known whether the next song has words, whatever is on stays on.
+      let show = trial ?? (!bare ? nil : known ? (m.visual ?? m.track.map { m.deck.deal($0.id) }) : bill.id)
+      bill.want(show, drawableSize.width, drawableSize.height, budget.field, now, offline != nil && !eased)
+    }
     // Only a real view crosses over. Thumbnails and checks want the finished picture.
     let (scene, leaving) =
       overlay || tile != nil || offline != nil || self.scene != nil
@@ -263,7 +287,11 @@ final class Stage: MTKView, MTKViewDelegate {
     let bytes = uniforms.count * 16
 
     sent = uniforms
-    if !overlay {
+    if bill.act != nil || bill.gone != nil || bare, plain {
+      heard = Hearing.shared.moment(now, m, bill.act != nil || bill.gone != nil)
+      for a in [bill.gone, bill.act] { a?.paint(cmd, heard, palette, asp, now) }
+    }
+    if !overlay, !bill.covers {
       // Two at once would miss the frame at 120 Hz. They drift slowly, so they take turns.
       let both = leaving.map { crossing ?? (-1, -1) != ($0.0, scene) } ?? false
       odd.toggle()
@@ -315,6 +343,12 @@ final class Stage: MTKView, MTKViewDelegate {
     var enc: MTLRenderCommandEncoder! = first
     func paper() {
       guard !overlay else { return }
+      defer {
+        let part = bill.part(now)
+        bill.gone?.show(enc, prefs, look.dust, bill.act == nil ? 1 - part : 1)
+        bill.act?.show(enc, prefs, look.dust, part)
+      }
+      if bill.covers { return }
       enc.setRenderPipelineState(Self.pipes.paper)
       enc.setFragmentTexture(fields[0], index: 0)
       enc.setFragmentTexture(fields[1] ?? fields[0], index: 1)
@@ -366,6 +400,11 @@ final class Stage: MTKView, MTKViewDelegate {
       enc.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
     } else if !Self.tiles {
       begin()
+    }
+    if plain {
+      let says = bare && !title && known && trial == nil
+        ? m.track.map { Caption.Says(title: $0.name, artist: $0.source == "File" ? "" : $0.artist, why: (m.hush ?? .looking).text) } : nil
+      caption.draw(enc, says, CGSize(width: target.width, height: target.height), dock(), overlay, heard.rhythm.bands, now)
     }
     enc.endEncoding()
     if let offline, offline.storageMode == .managed, let blit = cmd.makeBlitCommandEncoder() {

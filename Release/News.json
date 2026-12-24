@@ -1,39 +1,19 @@
 {
-  "version": "2.6.1",
-  "title": "Now with YouTube",
+  "version": "2.7",
+  "title": "Songs without words",
   "groups": [
     {
       "name": "New",
       "items": [
         {
-          "icon": "play.rectangle",
-          "name": "YouTube",
-          "text": "Play a song on YouTube in your browser and Lyra follows it, just like Spotify and Apple Music."
+          "icon": "sparkles.tv",
+          "name": "12 visualizers",
+          "text": "Instrumentals and songs whose lyrics can't be found get a moving picture in the colors of the cover, and a small label says why there are no words. Every song gets its own. Pick one or turn them off in the Studio."
         },
         {
-          "icon": "waveform",
-          "name": "Lyra Sync",
-          "text": "Listens to a YouTube song for a moment and moves the words to where they are sung. Turning it on requests permission to record system audio. The sound stays on your Mac. Needs macOS 26."
-        },
-        {
-          "icon": "checkmark.seal",
-          "name": "A signature of its own",
-          "text": "macOS may ask for Lyra's permissions once more after this update. From then on it should remember them."
-        }
-      ]
-    },
-    {
-      "name": "Fixed",
-      "items": [
-        {
-          "icon": "display",
-          "name": "Wallpaper stays on",
-          "text": "Checking for updates no longer turns the Wallpaper black."
-        },
-        {
-          "icon": "wrench.and.screwdriver",
-          "name": "No more sudden quit",
-          "text": "Lyra could quit when two words of a song were timed to the same moment."
+          "icon": "metronome",
+          "name": "Follow the beat",
+          "text": "Visualizers move with the music from Spotify, Apple Music and YouTube, and drift on by themselves while it's paused. Turning it on requests permission to record system audio. It's already on if you use Lyra Sync. The sound stays on your Mac. Needs macOS 14.4."
         }
       ]
     }

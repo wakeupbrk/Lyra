@@ -4,8 +4,8 @@
 <key>CFBundleName</key><string>Lyra</string>
 <key>CFBundleDisplayName</key><string>Lyra</string>
 <key>CFBundleIconFile</key><string>Lyra</string>
-<key>CFBundleShortVersionString</key><string>2.6.1</string>
-<key>CFBundleVersion</key><string>11</string>
+<key>CFBundleShortVersionString</key><string>2.7</string>
+<key>CFBundleVersion</key><string>12</string>
 <key>CFBundleExecutable</key><string>LYRA</string>
 <key>CFBundleIdentifier</key><string>studio.lyra.desktop</string>
 <key>CFBundlePackageType</key><string>APPL</string>
@@ -13,7 +13,7 @@
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSUIElement</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Read track names and playback time to synchronize your lyrics.</string>
-<key>NSAudioCaptureUsageDescription</key><string>Hear the song in your browser, so the words appear when they are sung. Nothing is saved or sent.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Hear the song that is playing, so the words appear when they are sung and the visualizers move with the beat. Nothing is saved or sent.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Recognize the words of the song on this Mac, so the lyrics can follow them.</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSSupportsAutomaticGraphicsSwitching</key><true/>

@@ -12,7 +12,7 @@ macOS 14 or later · Apple silicon and Intel · Free and open source
 
 **Open the download → Drag Lyra into Applications → Open it there → Play a song**
 
-[Styles](#22-ways-to-move) · [Backgrounds](#14-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
+[Styles](#22-ways-to-move) · [Backgrounds](#14-backgrounds) · [Visualizers](#12-visualizers) · [Controls](#controls) · [First launch help](#get-started)
 
 <a href="https://cdn.jsdelivr.net/gh/wakeupbrk/Lyra@v2.5/demo/Lyra-demo.mp4"><img src="screenshots/demo.jpg" alt="Play the demo: lyrics moving across a real desktop, with sound" width="100%"></a>
 
@@ -49,7 +49,7 @@ Lyra hasn't been notarized by Apple, so macOS warns you the first time. If you t
 
 - Check **System Settings → Privacy & Security → Automation** and allow Lyra to control Spotify, Music or your browser.
 - Not every song has timed lyrics. In **Medium** or **Pro** you can add your own `.lrc` file with **Add lyrics…** in the Studio.
-- Instrumental songs stay quiet on purpose.
+- Instrumentals and songs whose lyrics can't be found get a visualizer instead, with a small label that says why there are no words.
 
 </details>
 
@@ -91,6 +91,12 @@ Can't choose? **Smart mix** follows the song: ballads glide, rap snaps and the c
 
 Japanese, Chinese, Korean, Arabic, Persian, Hebrew, Thai, Hindi, Azerbaijani, Russian and more. Each gets a bold typeface that matches, and Arabic, Persian and Hebrew run from right to left. The first time you open the Studio, Lyra offers a 65 MB download of matching fonts. Skip it and Lyra uses the ones on your Mac.
 
+## 12 visualizers
+
+![All 12 visualizers](screenshots/visualizers.jpg)
+
+For instrumentals and songs whose lyrics can't be found: liquid metal, plucked strings, ink, sparks and more, in the colors of the cover. They move with the music when **Follow the beat** is on, which needs permission to record system audio and macOS 14.4. Without it they move calmly by themselves. The beat is found live, so it won't catch every hit. Each song gets its own, or pick one, or turn them off.
+
 ## 14 backgrounds
 
 ![All 14 backgrounds](screenshots/backgrounds.jpg)
@@ -107,6 +113,8 @@ Choose under **Preferences → Power** how hard Lyra works:
 - **Smooth** draws up to 120 frames per second.
 - **Balanced** draws up to 60, and is lighter on the battery.
 - **Saver** draws 30 with a softer picture, for gaming and older Macs.
+
+Visualizers draw up to 60.
 
 The real frame rate depends on your display and what else is running.
 
@@ -139,6 +147,7 @@ After updating from 2.5 or earlier, macOS may ask for Lyra's permissions once mo
 - To find lyrics it sends the song's title, artist, album and length to [LRCLIB](https://lrclib.net), a free lyrics database. If that has no word timing, Lyra looks in [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), a public collection on GitHub: it searches a copy of the index on your Mac and downloads only the matching file. Turn off **Get lyrics automatically** to stop both.
 - For a YouTube song it reads the video's page for the title, category and length. It also asks [SponsorBlock](https://sponsor.ajay.app/) which parts are not the song, and sends only the first four characters of a code made from the video's address. Turn off **Follow YouTube** in the Music tab (Medium and Pro) to stop this.
 - **Lyra Sync** listens only to the browser that plays the song. The words are recognised on your Mac, and the sound is not saved and not sent anywhere.
+- **Follow the beat** listens only to the player that plays the song, and only while a visualizer is on the screen. The sound is not saved and not sent anywhere.
 - Album covers are loaded from your music service. Update checks fetch one small file from GitHub, and the optional language fonts come from Google's font collection there.
 - Your settings stay on your Mac.
 

@@ -428,6 +428,9 @@ struct Studio: View {
       BackdropPicker()
       rule()
       BackdropDials()
+      rule()
+      eyebrow("Songs without words")
+      VisualPicker()
     }
   }
   @ViewBuilder var display: some View {
@@ -523,6 +526,9 @@ struct Studio: View {
         rule()
         SyncRow()
       }
+      rule()
+      eyebrow("Songs without words")
+      VisualPicker()
       if NSScreen.screens.count > 1 {
         rule()
         display

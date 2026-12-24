@@ -27,6 +27,8 @@ struct Lighting: Codable {
   var listen: Bool?  // line up the words by ear, see Listen.swift; off unless turned on
   var offered: Bool?  // the Lyra Sync panel has been shown once
   var ears: [String: Double]?  // what listening found, by video and lyrics
+  var visual: Int?  // for songs without words, see Visuals.swift: nil a new one every song, 0 none
+  var hear: Bool?  // visualizers listen to the player, see Beat.swift; unless set, the same as Lyra Sync
 }
 // Colour state. Songs and themes cross-fade; dragging a control follows the hand at once.
 final class Tint {

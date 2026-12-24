@@ -55,7 +55,8 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
       return e
     }
     // At login it goes straight to the menu bar, without a window in the way.
-    if !atLogin { openStudio() }
+    // --quiet does the same: open -g -a Lyra --args --quiet
+    if !atLogin, !CommandLine.arguments.contains("--quiet") { openStudio() }
   }
   func applicationDidResignActive(_ note: Notification) {
     if Model.shared.mode == 2 { Model.shared.show(0) }
@@ -346,6 +347,8 @@ struct MenuPanel: View {
         "Background",
         output == 1 ? "None in Overlay" : m.rotating ? "New every song" : scenes[m.light.scene].name
       ) { m.sceneItems }.disabled(output == 1)
+      hair
+      choice("Visualizer", output == 1 ? "None in Overlay" : m.visualName) { m.visualItems }.disabled(output == 1)
     }.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.055)))
   }
   @ViewBuilder private var dials: some View {
@@ -363,6 +366,11 @@ struct MenuPanel: View {
             name: "Across", value: $m.light.x, range: -0.5...0.5,
             show: { abs($0) < 0.02 ? "Center" : $0 < 0 ? "Left" : "Right" })
           Dial(name: "Opacity", value: $m.light.opacity, range: 0.1...1)
+        } else {
+          // The same room as the other modes need, or the panel would change its height under the pointer.
+          ForEach(0..<2, id: \.self) { _ in
+            Dial(name: "", value: .constant(1), range: 0...1).hidden().accessibilityHidden(true)
+          }
         }
       } else {
         Dial(name: "Size", value: $m.look.size, range: 0.3...1.7)

@@ -48,6 +48,12 @@ Lyric colors come from the album cover, in a True, Vivid, Soft or Mono mood. You
 
 Presets exported before this version stored style numbers from the old list, so they open with a different style.
 
+## Songs without words
+
+An instrumental, or a song whose lyrics can't be found, opens with its title. Then a visualizer takes over with a small label: the name of the song for ten seconds, and why there are no words for as long as it plays. Until it is known whether the next song has words, whatever is on stays on, so two instrumentals melt straight into each other. Overlay has no visualizer, only the label, and that leaves after ten seconds.
+
+Each of the 12 is a file of its own in Source/Visuals and becomes a library of its own. Music.h says what they know about the music, Drawing.h draws what they describe: a picture, particles, or a liquid that is carried along. Hearing.swift takes the player's sound through a process tap and Beat.swift looks at it 250 times a second and finds the bands, kicks and claps, always looking back and never ahead. It stays as far behind as the headphones do. A pause is heard as silence, before the player reports it: the picture lets go of the beat, drifts and breathes by itself, and the first sound takes it back. Listening ends after a pause of three minutes. Without permission the picture breathes by itself. Visuals.swift lists them; an id is for life, and 8 is gone.
+
 ## Languages
 
 Lyra finds the language by itself. Japanese, Chinese and Thai are cut into words, Arabic, Persian and Hebrew run from right to left, and joined scripts move as whole words. Azerbaijani is recognised by its letter ə. Letters the chosen typeface lacks come from a heavy face of the same character, set to the same size.
@@ -60,6 +66,6 @@ Menu.swift holds the menu bar panel and windows. Lyrics.swift finds lyrics, Sync
 
 ## Review
 
-bash test.sh runs timing and matching checks. The copy that dev.sh builds accepts --check for windowless rendering, with --colors, --backdrops, --turn, --levels, --languages, --fontpack, --flow, --sheet, --surface, --fonts, --timing, --movie or --album to run one part and --out for the folder. --sync plays a recording muted, with a browser's position errors, and prints how far the words are off; start it from a terminal that may record system audio. --modal shows a small wallpaper in the corner for a few seconds and makes sure messages don't stop it. --measure alone opens Studio and prints real presentation intervals.
+bash test.sh runs timing and matching checks. The copy that dev.sh builds accepts --check for windowless rendering, with --colors, --backdrops, --turn, --levels, --languages, --fontpack, --flow, --sheet, --surface, --fonts, --timing, --movie or --album to run one part and --out for the folder. --visuals with rules, pause, labels, change or a number checks the visualizers. --visuals hear --aloud compares the listener with the file and can be heard on the speakers. --sync plays a recording, which can be heard too, with a browser's position errors, and prints how far the words are off; start it from a terminal that may record system audio. --modal shows a small wallpaper in the corner for a few seconds and makes sure messages don't stop it. --measure alone opens Studio and prints real presentation intervals.
 
 Physical monitor changes, Spaces, Mission Control, sleep and wake, long sessions and gaming overhead remain unverified. Lyra has no distribution certificate or notarization.
