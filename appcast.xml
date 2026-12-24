@@ -4,16 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <channel>
 <title>Lyra</title>
 <item>
-<title>Lyra 2.5</title>
-<sparkle:version>9</sparkle:version>
-<sparkle:shortVersionString>2.5</sparkle:shortVersionString>
+<title>Lyra 2.6.1</title>
+<sparkle:version>11</sparkle:version>
+<sparkle:shortVersionString>2.6.1</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Free and open source</h2><h3>New</h3><ul><li><b>Lyra is free.</b> No daily limit, no code, nothing to buy.</li><li><b>Open source.</b> All of Lyra&#x27;s code is on GitHub under the MIT license. Read it, change it, build your own.</li><li><b>Two font mixes.</b> Bold mix brings back the seven heavy fonts. The newer ten-font one is now called Wild mix.</li><li><b>Calmer repeats.</b> A word sung over and over stays in one font.</li></ul>]]></description>
+<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Now with YouTube</h2><h3>New</h3><ul><li><b>YouTube.</b> Play a song on YouTube in your browser and Lyra follows it, just like Spotify and Apple Music.</li><li><b>Lyra Sync.</b> Listens to a YouTube song for a moment and moves the words to where they are sung. Turning it on requests permission to record system audio. The sound stays on your Mac. Needs macOS 26.</li><li><b>A signature of its own.</b> macOS may ask for Lyra&#x27;s permissions once more after this update. From then on it should remember them.</li></ul><h3>Fixed</h3><ul><li><b>Wallpaper stays on.</b> Checking for updates no longer turns the Wallpaper black.</li><li><b>No more sudden quit.</b> Lyra could quit when two words of a song were timed to the same moment.</li></ul>]]></description>
 <sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Lyra/releases</sparkle:fullReleaseNotesLink>
-<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.5/Lyra.dmg" length="4731904" type="application/octet-stream" sparkle:edSignature="I9ZuQ65ovHVjsE0cnxc2EtJeLqRCI+OtaYtdnwlI7pnZ+8ze/8vZt9JXaNehbBJUsnPqKc401ay9CUe0Wb6iBg=="></enclosure>
+<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.6.1/Lyra.dmg" length="4916224" type="application/octet-stream" sparkle:edSignature="V+GpkevUJzz0eWfA+JUuPW+6+viCr37Ud/sV0nMbQyOguAgJS7beOOPHVxins/18zN8LiR7O41vu+v6zshRqAQ=="></enclosure>
 </item>
 </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 6F2MpOQwdQ3GTgYLvh1o3+uQpL8awYWLYB5TCZ69jlaAF5baxYk7RsN4Ysp7/7oe4/T5Vb/m7SDqUojwUVB3Bw==
-length: 1688
+edSignature: DySZ5s9X5bdPrtGMpjZcXQG+8LSZT+GwHfWrV0eUgEYp2iIxTxrHfg94TsjxVkLLl8P49eXpu8XelMb0/N8JCg==
+length: 2002
 -->
