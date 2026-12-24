@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Lyra</string>
+<key>CFBundleDisplayName</key><string>Lyra</string>
+<key>CFBundleIconFile</key><string>Lyra</string>
+<key>CFBundleShortVersionString</key><string>2.5</string>
+<key>CFBundleVersion</key><string>9</string>
+<key>CFBundleExecutable</key><string>LYRA</string>
+<key>CFBundleIdentifier</key><string>studio.lyra.desktop</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>LSUIElement</key><true/>
+<key>NSAppleEventsUsageDescription</key><string>Read track names and playback time to synchronize your lyrics.</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+<key>SUFeedURL</key><string>https://raw.githubusercontent.com/wakeupbrk/Lyra/main/appcast.xml</string>
+<key>SUPublicEDKey</key><string>Z7urRlr3Ndx5BMW/sW+TJjMy4SyG/zWSWy0Uj8XLQEk=</string>
+<key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUEnableSystemProfiling</key><false/>
+<key>SUScheduledCheckInterval</key><integer>86400</integer>
+</dict></plist>

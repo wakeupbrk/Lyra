@@ -8,13 +8,17 @@
 
 <a href="https://github.com/wakeupbrk/Lyra/releases/latest/download/Lyra.dmg"><img src="screenshots/download.svg" alt="Download Lyra for Mac" width="290"></a>
 
-macOS 14 or later · Apple silicon and Intel · 10 free minutes every day
+macOS 14 or later · Apple silicon and Intel · Free and open source
 
 **Open the download → Drag Lyra into Applications → Open it there → Play a song**
 
 [Styles](#22-ways-to-move) · [Backgrounds](#14-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
 
-![Lyrics moving word by word in different styles, fonts, colors and backgrounds](screenshots/reel.gif)
+<a href="demo/Lyra-demo.mp4"><img src="screenshots/demo.jpg" alt="Play the demo: lyrics moving across a real desktop, with sound" width="100%"></a>
+
+**[▶ Watch the demo with sound](demo/Lyra-demo.mp4)** · a real desktop, 33 seconds
+
+<sub>Song: “Waiting Takes Time” by [Josh Woodward](https://www.joshwoodward.com/song/WaitingTakesTime), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened and faded.</sub>
 
 </div>
 
@@ -75,7 +79,7 @@ The menu bar panel follows the same level, so a simple app gets a simple menu.
 
 ![All 22 lyric styles](screenshots/styles.jpg)
 
-Can't choose? **Smart mix** follows the song: ballads glide, rap snaps and the chorus hits harder. **Font mix** gives every line one of ten typefaces, and a word sung again and again flips through them five times a second. **Smart size** keeps quiet lines small and lets the chorus fill the screen. All three are on when you start.
+Can't choose? **Smart mix** follows the song: ballads glide, rap snaps and the chorus hits harder. **Smart size** keeps quiet lines small and lets the chorus fill the screen. Two font mixes give every line another typeface: **Wild mix** has ten that look nothing alike, **Bold mix** has seven heavy ones. Smart mix, Smart size and Wild mix are on when you start.
 
 ## Lyrics in many languages
 
@@ -102,12 +106,9 @@ The real frame rate depends on your display and what else is running.
 
 <br clear="right">
 
-## Free time and unlocking
+## Free and open source
 
-Lyra is free for **10 minutes every day**. Time only counts while lyrics are showing and music is playing, and it starts over the next day.
-
-- **Have an invite code?** Click **Invite code** in the panel or the Studio. It unlocks Lyra on that Mac.
-- **Buying Lyra ($9.99) is coming soon.** The button is already there, but you can't pay yet.
+Lyra is free: no daily limit, no codes, nothing to buy. The code is here under the [MIT license](LICENSE), so you can read it, change it and build your own. [BUILDING.md](BUILDING.md) explains how to build it and how it works inside. Found a problem or have an idea? [Open an issue](https://github.com/wakeupbrk/Lyra/issues).
 
 ## Controls
 
@@ -136,12 +137,11 @@ After an update macOS may ask again whether Lyra can control your music app.
 ## Good to know
 
 - Lyra is made and tested on an Apple silicon Mac. The Intel version is included but hasn't been tried on a real Intel Mac yet. If something looks off, please [open an issue](https://github.com/wakeupbrk/Lyra/issues).
-- This page holds the download, the pictures and the update feed. The source code isn't public.
-- The pictures use Lyra's own sample words.
+- The pictures use Lyra's own sample words. The demo video plays a real song.
 - Lyra isn't affiliated with Spotify, Apple, Google, LRCLIB or AMLL.
 
 ## Credits
 
 Typefaces: [Inter](https://rsms.me/inter/), Anton, Archivo Black, Barlow Condensed, Bowlby One, Outfit, TASA Orbiter and Unbounded, all under the SIL Open Font License. Updates use [Sparkle](https://sparkle-project.org). Their licenses are in the [licenses](licenses) folder.
 
-© 2026 wakeupbrk. All rights reserved.
+© 2026 wakeupbrk. Lyra's code is under the [MIT license](LICENSE). The typefaces, Sparkle and the demo song keep their own licenses.

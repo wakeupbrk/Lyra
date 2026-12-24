@@ -1,0 +1,31 @@
+{
+  "version": "2.5",
+  "title": "Free and open source",
+  "groups": [
+    {
+      "name": "New",
+      "items": [
+        {
+          "icon": "gift",
+          "name": "Lyra is free",
+          "text": "No daily limit, no code, nothing to buy."
+        },
+        {
+          "icon": "chevron.left.forwardslash.chevron.right",
+          "name": "Open source",
+          "text": "All of Lyra's code is on GitHub under the MIT license. Read it, change it, build your own."
+        },
+        {
+          "icon": "textformat",
+          "name": "Two font mixes",
+          "text": "Bold mix brings back the seven heavy fonts. The newer ten-font one is now called Wild mix."
+        },
+        {
+          "icon": "textformat.abc",
+          "name": "Calmer repeats",
+          "text": "A word sung over and over stays in one font."
+        }
+      ]
+    }
+  ]
+}

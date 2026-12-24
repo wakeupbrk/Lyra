@@ -1,0 +1,62 @@
+# Inside Lyra
+
+How Lyra works and how to build it. For the download and what it does, see the [README](README.md).
+
+## Build
+
+You need a Mac with macOS 14 or later and Xcode 26. Python 3 is used by the tests.
+
+| Command | What it does |
+|---|---|
+| `bash build.sh` | Builds the app for Apple silicon and Intel and prints where it is. The first run downloads Sparkle and checks it. |
+| `bash install.sh` | Builds it and puts it in Applications, replacing the copy there. |
+| `bash test.sh` | Runs the timing, matching and language tests. |
+| `bash dev.sh` | Builds a copy with the visual checks inside. |
+
+Your own build is signed for your Mac only. If you share a changed version, give it another name, another `CFBundleIdentifier` and your own update feed in `Icon/Info.plist`, or it will look for updates here.
+
+## Menu bar
+
+Lyra lives in the menu bar. Click the quote mark to turn lyrics on or off, choose where they show, pick a style, font, colors and background, and change preferences. Closing the Studio window leaves Lyra running there and removes its Dock icon. Opening Lyra again brings the Studio back. Quit Lyra ends it.
+
+Control + Option + Command + L turns lyrics on and off from anywhere. If another app already owns that shortcut, Lyra refuses to show lyrics until it is free. Press Escape while Lyra has focus, or click Cinema, to stop. In Cinema the pointer hides after a second and a half and comes back when you move it. Use macOS Force Quit if the app becomes unresponsive.
+
+Settings, the current look and imported lyrics are kept in ~/Library/Application Support/Lyra.
+
+## Basic, Medium and Pro
+
+The switch at the top of the Studio, also under Preferences in the menu, decides how many controls are shown. The app and the menu always follow the same level. Basic is one short page with hand-picked styles, themes and backgrounds. Medium has all of them, with the everyday dials. Pro adds custom colors, every installed font, camera keyframes, import and export, and the finer background dials. A level only hides controls. Whatever was set in a higher one keeps applying.
+
+## Playback
+
+The original verse previews the typography when there is no track. Open audio plays a local file immediately. Add LRC imports a UTF-8 file you are permitted to store. Matching entries in Library are replaced. Local tracks match by filename without extension. Disconnect returns to external player detection.
+
+Spotify and Music use Apple events via a separate process. Chrome is opt-in and needs JavaScript from Apple events for its active tab. Lyrics for Spotify and Music songs are looked up automatically: Lyra sends the title, artist, album and length to LRCLIB and keeps the result in memory until it quits. If LRCLIB has no word timing, Lyra looks in AMLL TTML DB, a public domain collection on GitHub. It downloads that collection's index, keeps it for four days in ~/Library/Caches/studio.lyra.desktop, searches it on this Mac, and then fetches only the matching file. Turn all of this off in the Music tab. File names and browser tab titles are only sent when you press Find lyrics. Spotify has no lyrics interface for other apps. Use only for lyrics you are authorized to display. Spotify artwork is read from supported Spotify image hosts. Music uses its local artwork and audio files use embedded artwork when available. Light also accepts a manually chosen cover.
+
+## Lyric styles
+
+There are 22 word-by-word motions plus Smart mix, which picks one to suit each phrase and moves the camera between them. It goes by how fast the words come, which lines return as a chorus, and what a line says. Ballads glide and melt into each other, rap snaps and cuts, and the chorus hits harder. Move with the song in the Look tab turns this off. A line that repeats usually keeps its style. Hover a tile to play it. Words that matter land larger, overshoot a little and settle, and the camera drifts slowly while they hold. Motion blur is real: up to 20 shutter samples per frame while something moves, one while nothing does.
+
+Enhanced LRC with inline word tags is used as written, such as [00:02.00]<00:02.00>First <00:02.60>light. When a file only times whole lines, Lyra estimates each word from its syllables. The Music tab names the language and says which one the current song uses. LRC, LRCLIB's own word format and TTML are all read. Timing in the same tab moves the words of one song up to two seconds either way, and is remembered. Words wait for Bluetooth and AirPlay sound by the delay macOS reports. Songs with no lyrics get a title card.
+
+## Look and Glow
+
+Lyric colors come from the album cover, in a True, Vivid, Soft or Mono mood. You can also pick one of 16 themes, which color the letters and the glow together, or your own lead, support and card. Color mix starts in the album's colors and slowly travels around the color wheel while the song plays, letters and background together, about eleven seconds from one color to the next. It waits while the song is paused. Turn off Match background to keep the album's glow. Weight, size and typeface apply to every style. Smart size, on unless you turn it off, sets quiet lines smaller and the chorus larger, measured against the rest of the song. Little words step back, held notes keep growing, a word sung again grows a little each time, and in fast passages the sizes stay close together so they are easy to follow. The Size dial still sets the overall size. Two mixes set each line in another face. Wild mix, on in a new installation, has ten that look nothing like each other: Lyra Grotesk, Unbounded, Anton, and Didot, American Typewriter, SignPainter, Phosphate, DIN Condensed, Gill Sans and Avenir Next, which come with macOS. Bold mix has the seven heavy ones Lyra started with: Lyra Grotesk, Archivo Black, Outfit, Unbounded, Anton, Barlow Condensed and Bowlby One. A line that is sung again stays in the same face. What was called Font mix up to 2.4 is now Wild mix. Lyra Grotesk is the system's Helvetica Neue Bold, thickened with rounded corners. Glow controls the light around the edges. Film grain is off until its dial is raised. There are 14 backdrops, from Silk, Chrome and Lava to Stars, Rain, Ink and plain black, with dials for the dark center, scale, angle, color spread and a swell on each word. New one every song, on in a new installation, gives each song its own backdrop and lets it seep in over the last one in about two and a half seconds. A song keeps its backdrop until Lyra quits, plain black is left out, and picking a backdrop by hand turns the option off. The interface is set in Inter and TASA Orbiter, both under the SIL Open Font License in Fonts. Without them it falls back to San Francisco.
+
+Presets exported before this version stored style numbers from the old list, so they open with a different style.
+
+## Languages
+
+Lyra finds the language by itself. Japanese, Chinese and Thai are cut into words, Arabic, Persian and Hebrew run from right to left, and joined scripts move as whole words. Azerbaijani is recognised by its letter ə. Letters the chosen typeface lacks come from a heavy face of the same character, set to the same size.
+
+The first time the Studio opens, Lyra offers one 65 MB download of matching fonts for Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Indian languages. They come from Google's font collection on GitHub at one fixed revision, all under the SIL Open Font License, and each file is checked before it is kept. They are stored in ~/Library/Application Support/Lyra/Fonts and only Lyra uses them. Without them Lyra uses the fonts macOS has. Download or remove them in the Look tab, in Medium or Pro.
+
+## Source
+
+Menu.swift holds the menu bar panel and windows. Lyrics.swift finds lyrics, Sync.swift reads the files and follows the player, Words.swift knows languages, Score.swift holds word timing and Feel.swift the mood of a song. Motion.swift holds the choreography. Type.swift turns font outlines into distance fields, Faces.swift picks a face for every script and FontPack.swift downloads the optional ones. Colors.swift reads covers and holds the themes, Backdrops.swift lists the backdrops, Level.swift decides what each level shows. Stage.metal and Render.swift draw. What changed in a version is written in Release/News.json.
+
+## Review
+
+bash test.sh runs timing and matching checks. The copy that dev.sh builds accepts --check for windowless rendering, with --colors, --backdrops, --turn, --levels, --languages, --fontpack, --flow, --sheet, --surface, --fonts, --timing, --movie or --album to run one part and --out for the folder. --measure alone opens Studio and prints real presentation intervals.
+
+Physical monitor changes, Spaces, Mission Control, sleep and wake, long sessions and gaming overhead remain unverified. Lyra has no distribution certificate or notarization.
