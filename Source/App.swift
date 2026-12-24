@@ -238,7 +238,7 @@ struct Studio: View {
       }
       Spacer(minLength: 12)
       if m.track != nil {
-        if m.lines.isEmpty && (!m.online || !["Spotify", "Music"].contains(m.track!.source)) {
+        if m.lines.isEmpty && (!m.online || !m.track!.known) {
           Button("Find lyrics") { m.load(asked: true) }.buttonStyle(Pill(hot: true)).help(
             "Sends this track's title, artist, album and length to LRCLIB")
         }
@@ -458,8 +458,12 @@ struct Studio: View {
   var music: some View {
     VStack(alignment: .leading, spacing: 18) {
       eyebrow("Sources")
-      Text("Spotify and Apple Music are followed automatically while they play.").font(Skin.ui(12.5))
+      Text("Spotify, Apple Music and songs on YouTube are followed automatically while they play.").font(Skin.ui(12.5))
         .foregroundStyle(Skin.mute).fixedSize(horizontal: false, vertical: true)
+      Toggle("Follow YouTube", isOn: $m.youtube).toggleStyle(.switch).controlSize(.small)
+      Text(
+        "In Safari, Chrome, Edge, Brave, Arc, Vivaldi and Opera. macOS asks once if Lyra may control the browser. Lyra only looks for YouTube tabs. If you said no, allow it in System Settings, Privacy & Security, Automation."
+      ).font(Skin.ui(12)).foregroundStyle(Skin.mute).fixedSize(horizontal: false, vertical: true)
       if m.level == .pro {
         Toggle("Follow the active Chrome tab", isOn: $m.chrome).toggleStyle(.switch).controlSize(
           .small)
@@ -468,7 +472,7 @@ struct Studio: View {
       eyebrow("Lyrics")
       Toggle("Get lyrics automatically", isOn: $m.online).toggleStyle(.switch).controlSize(.small)
       Text(
-        "For Spotify and Apple Music. Sends the song's title, artist, album and length to LRCLIB, a free lyrics library. If that has no word timing, Lyra looks in AMLL, a public collection on GitHub. When only whole lines are timed, Lyra estimates each word. Raï and Algerian rap are matched by sound, so 3achk, Achk and عشق are one word."
+        "For Spotify, Apple Music and music on YouTube. Sends the song's title, artist, album and length to LRCLIB, a free lyrics library. If that has no word timing, Lyra looks in AMLL, a public collection on GitHub. For videos, SponsorBlock says where the song starts. When only whole lines are timed, Lyra estimates each word. Raï and Algerian rap are matched by sound, so 3achk, Achk and عشق are one word."
       ).font(Skin.ui(12)).foregroundStyle(Skin.mute).fixedSize(horizontal: false, vertical: true)
       if !m.lines.isEmpty {
         let tongue = Locale(identifier: "en").localizedString(forIdentifier: m.score.language) ?? "This song"
@@ -480,11 +484,16 @@ struct Studio: View {
         eyebrow("Timing")
         Dial(
           name: "This song", value: Binding(get: { m.nudge }, set: { m.nudge = ($0 * 20).rounded() / 20 }),
-          range: -2...2,
+          range: m.track?.source == "YouTube" ? min(-10, m.nudge)...max(10, m.nudge) : -2...2,
           show: { abs($0) < 0.025 ? "As is" : String(format: "%.2f s %@", abs($0), $0 > 0 ? "later" : "earlier") })
+        if m.track?.source == "YouTube", !m.lines.isEmpty {
+          Button("First line starts now") { m.startNow() }.buttonStyle(Pill()).help(
+            "Press it when you hear the first line. Everything after it moves along.")
+        }
         Text("If the words come too early or too late. Remembered for each song.").font(Skin.ui(12))
           .foregroundStyle(Skin.mute).fixedSize(horizontal: false, vertical: true)
       }
+      if Listener.able { SyncRow() }
       if m.level == .pro {
         Toggle(
           "Wait for wireless headphones",
@@ -510,6 +519,10 @@ struct Studio: View {
         Field(name: "Font", value: m.fontName) { m.fontItems() }
       }
       Dial(name: "Size", value: $m.look.size, range: 0.3...1.7)
+      if Listener.able {
+        rule()
+        SyncRow()
+      }
       if NSScreen.screens.count > 1 {
         rule()
         display
@@ -558,11 +571,19 @@ struct Studio: View {
       }.padding(.horizontal, 20).padding(.bottom, 18)
     }.frame(minWidth: 1040, minHeight: 706).background(Color.black).ignoresSafeArea()
       .tint(Skin.coral).preferredColorScheme(.dark)
-      .overlay { if pack.asking { FontOffer().ignoresSafeArea().transition(.opacity) } }
+      .overlay {
+        if pack.asking {
+          FontOffer().ignoresSafeArea().transition(.opacity)
+        } else if m.syncAsking {
+          SyncOffer().ignoresSafeArea().transition(.opacity)
+        }
+      }
+      .animation(.easeOut(duration: 0.2), value: m.syncAsking)
       .animation(.easeOut(duration: 0.2), value: pack.asking)
       .onAppear {
         Shelf.shared.refresh()
         pack.greet()
+        m.offerSync()
       }
       .onChange(of: m.tone) { Shelf.shared.refresh() }
       .onChange(of: m.light.scene) { Shelf.shared.refresh() }
@@ -592,7 +613,9 @@ struct Studio: View {
       let parent = getppid()
       while getppid() == parent && parent != 1 {
         autoreleasepool {
-          let value = detect(CommandLine.arguments.contains("yes"))
+          let pace = CommandLine.arguments.last.flatMap(Double.init) ?? 0.3
+          let tube = CommandLine.arguments.contains("tube") ? YouTube.shared.track(pace) : nil
+          let value = detect(CommandLine.arguments.contains("yes"), tube: tube)
           if let data = try? JSONEncoder().encode(value) {
             FileHandle.standardOutput.write(data + Data([10]))
           }

@@ -91,7 +91,14 @@ class Model: ObservableObject {
   var curtain = 0.0  // until when the title card is up
   var score = Score([]), titleScore = Score([])
   @Published var chrome = false
-  // Remembered between launches. Covers Spotify and Apple Music, whose titles are real metadata.
+  var youtube: Bool {
+    get { light.youtube ?? true }
+    set {
+      light.youtube = newValue ? nil : false
+      persist()
+    }
+  }
+  // Remembered between launches. Covers Spotify, Apple Music and music on YouTube.
   var online: Bool {
     get { light.online ?? true }
     set {
@@ -102,7 +109,7 @@ class Model: ObservableObject {
   }
   var lookup: Task<Void, Never>?, remembered = [String: ([Line], String)]()
   @Published var untimed: String?  // the words of this song, found without times
-  @Published var status = "Listening for Spotify and Music"
+  @Published var status = "Listening for Spotify, Music and YouTube"
   @Published var preview = false
   @Published var screen = 0
   @Published var mode = 0
@@ -120,7 +127,12 @@ class Model: ObservableObject {
     return max(0, (player?.currentTime ?? head.time(CACurrentMediaTime())) - wait)
   }
   var active: Bool { preview || track == nil || track?.playing == true }
-  var probe: Process?, lastReply = 0.0, probeChrome = false, generation = 0
+  let ear = Listener()
+  var rehearsing = false  // a check listens without a window, see ReviewSync.swift
+  @Published var syncAsking = false  // the Lyra Sync panel is up
+  var earFor: String?, earStart = 0.0, earAgain = 0.0, quiet = false
+  var glide: (from: Double, at: Double)?  // a correction on its way in
+  var probe: Process?, lastReply = 0.0, probeFor = [String](), generation = 0
   #if RELEASE
     let testing = false
   #else
@@ -165,12 +177,13 @@ class Model: ObservableObject {
     if let heard, heard.id == next?.id { next?.cover = heard.cover }
     let changed =
       next?.id != track?.id || next?.source != track?.source || next?.album != track?.album
+      || next?.source == "YouTube" && next?.uri != track?.uri
     if !changed && next?.cover == nil { next?.cover = track?.cover }
     let fresh = !changed && next?.cover != track?.cover
     if changed || fresh || next?.playing != track?.playing || next?.rate != track?.rate { track = next }
     if fresh { artwork() }
     if changed {
-      if rotating, let next { turn(to: next) }
+      if rotating, let next, next.music != false { turn(to: next) }
       titleScore = Self.title(next)
       preview = false
       origin = now
@@ -211,17 +224,17 @@ class Model: ObservableObject {
       probe = nil
       lastReply = now
     } else if !testing {
-      if probe?.isRunning != true || probeChrome != chrome || pace != budget.ask || now - lastReply > 3 {
+      if probe?.isRunning != true || probeFor != [chrome ? "yes" : "no", youtube ? "tube" : "none"] || pace != budget.ask || now - lastReply > 3 {
         if now - lastReply > 3 && track != nil { receive(nil) }
         if probe?.isRunning == true { probe?.terminate() }
         probe = nil
-        probeChrome = chrome
+        probeFor = [chrome ? "yes" : "no", youtube ? "tube" : "none"]
         pace = budget.ask
         lastReply = now
         let proc = Process()
         let pipe = Pipe()
         proc.executableURL = Bundle.main.executableURL
-        proc.arguments = ["--probe", chrome ? "yes" : "no", String(pace)]
+        proc.arguments = ["--probe"] + probeFor + [String(pace)]
         proc.standardOutput = pipe
         probe = proc
         do { try proc.run() } catch {
@@ -247,10 +260,13 @@ class Model: ObservableObject {
         }
       }
     }
+    overhear()
     reconcile()
   }
   func reconcile() {
-    let wants = mode != 0 && (mode == 3 || preview || track?.playing == true)
+    // A video that is not a song only counts once it has words.
+    let song = track?.playing == true && (track?.music != false || !lines.isEmpty)
+    let wants = mode != 0 && (mode == 3 || preview || song)
     if !wants {
       if window != nil { dismiss() }
       return
@@ -277,7 +293,7 @@ class Model: ObservableObject {
     lines = []
     untimed = nil
     guard let tr = track else {
-      status = "Listening for Spotify and Music"
+      status = "Listening for Spotify, Music and YouTube"
       return
     }
     if let s = try? String(contentsOf: file, encoding: .utf8), !parse(s).isEmpty {
@@ -285,7 +301,7 @@ class Model: ObservableObject {
       status = "Your own lyrics"
       return
     }
-    let key = tr.id + "|" + tr.album
+    let key = tr.id + "|" + tr.album + "|" + (tr.source == "YouTube" ? tr.uri ?? "" : "")
     if let (known, note) = remembered[key] {
       lines = known
       status = note
@@ -293,13 +309,13 @@ class Model: ObservableObject {
     }
     status = "No lyrics yet"
     // Adverts and podcasts arrive without an artist.
-    guard asked || (online && ["Spotify", "Music"].contains(tr.source)), !tr.name.isEmpty,
+    guard asked || (online && tr.known), !tr.name.isEmpty,
       !tr.artist.isEmpty
     else { return }
     status = "Finding lyrics…"
     lookup = Task { @MainActor in
       for attempt in 0..<3 {
-        let found = await findLyrics(tr.name, tr.artist, tr.album, tr.length, tr.uri)
+        let found = await tr.lyrics()
         guard !Task.isCancelled, generation == token, track?.id == tr.id else { return }
         switch found {
         case .lyrics(let rows, let source):

@@ -22,7 +22,11 @@ struct Lighting: Codable {
   var follow: Bool?  // motion follows the song, see Feel.swift; on unless turned off
   var wireless: Bool?  // words wait for wireless headphones, see Speaker.swift; on unless turned off
   var fonts: Int?  // the language fonts: nil not asked yet, 1 no, 2 yes; see FontPack.swift
+  var youtube: Bool?  // follow YouTube in the browser, see YouTube.swift; on unless turned off
   var nudges: [String: Double]?  // seconds the words come later, by song
+  var listen: Bool?  // line up the words by ear, see Listen.swift; off unless turned on
+  var offered: Bool?  // the Lyra Sync panel has been shown once
+  var ears: [String: Double]?  // what listening found, by video and lyrics
 }
 // Colour state. Songs and themes cross-fade; dragging a control follows the hand at once.
 final class Tint {
@@ -208,7 +212,7 @@ extension Model {
           data = try? await cover.load(.dataValue)
         }
       } else if let ref = tr.cover, let u = URL(string: ref), u.scheme == "https",
-        ["i.scdn.co", "image-cdn-ak.spotifycdn.com"].contains(u.host ?? "")
+        ["i.scdn.co", "image-cdn-ak.spotifycdn.com", "i.ytimg.com"].contains(u.host ?? "")
       {
         for attempt in 0..<3 {
           if Task.isCancelled { return }

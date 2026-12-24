@@ -1,29 +1,34 @@
 {
-  "version": "2.5",
-  "title": "Free and open source",
+  "version": "2.6",
+  "title": "Now with YouTube",
   "groups": [
     {
       "name": "New",
       "items": [
         {
-          "icon": "gift",
-          "name": "Lyra is free",
-          "text": "No daily limit, no code, nothing to buy."
+          "icon": "play.rectangle",
+          "name": "YouTube",
+          "text": "Play a song on YouTube in your browser and Lyra follows it, just like Spotify and Apple Music."
         },
         {
-          "icon": "chevron.left.forwardslash.chevron.right",
-          "name": "Open source",
-          "text": "All of Lyra's code is on GitHub under the MIT license. Read it, change it, build your own."
+          "icon": "waveform",
+          "name": "Lyra Sync",
+          "text": "Listens to a YouTube song for a moment and moves the words to where they are sung. Turning it on requests permission to record system audio. The sound stays on your Mac. Needs macOS 26."
         },
         {
-          "icon": "textformat",
-          "name": "Two font mixes",
-          "text": "Bold mix brings back the seven heavy fonts. The newer ten-font one is now called Wild mix."
-        },
+          "icon": "checkmark.seal",
+          "name": "A signature of its own",
+          "text": "macOS may ask for Lyra's permissions once more after this update. From then on it should remember them."
+        }
+      ]
+    },
+    {
+      "name": "Fixed",
+      "items": [
         {
-          "icon": "textformat.abc",
-          "name": "Calmer repeats",
-          "text": "A word sung over and over stays in one font."
+          "icon": "wrench.and.screwdriver",
+          "name": "No more sudden quit",
+          "text": "Lyra could quit when two words of a song were timed to the same moment."
         }
       ]
     }

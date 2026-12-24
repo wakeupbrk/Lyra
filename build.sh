@@ -18,7 +18,7 @@ rm -rf "$A"; rm -f "$W/arm64" "$W/x86_64"
 mkdir -p "$A/Contents/"{MacOS,Resources,Frameworks}
 S=(); for f in Source/*.swift; do case "$f" in */._*|*Review*) ;; *) S+=("$f");; esac; done
 for a in arm64 x86_64; do
-  swiftc -enable-bare-slash-regex -O -D RELEASE -target "$a-apple-macos14.0" -module-cache-path "$W/modules-$a" \
+  swiftc -j 4 -enable-bare-slash-regex -O -D RELEASE -target "$a-apple-macos14.0" -module-cache-path "$W/modules-$a" \
     -F "$W/sdk" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
     "${S[@]}" -o "$W/$a" >&2 &
 done
@@ -33,6 +33,6 @@ cp "$W/sdk/LICENSE" "$A/Contents/Resources/Sparkle-LICENSE.txt"
 ditto "$W/sdk/Sparkle.framework" "$A/Contents/Frameworks/Sparkle.framework"
 chmod -R u+rwX,go+rX "$A"
 xattr -cr "$A"
-codesign --force --sign - "$A" 2>/dev/null
+bash sign.sh "$A"
 codesign --verify --deep --strict --all-architectures "$A"
 echo "$A"

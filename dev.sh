@@ -9,7 +9,7 @@ export TMPDIR="$PWD/Build/" COPYFILE_DISABLE=1
 A=Build/Dev/LYRA.app
 rm -rf "$A"; mkdir -p Build/checks "$A/Contents/"{MacOS,Resources,Frameworks}
 S=(); for f in Source/*.swift; do case "$f" in */._*) ;; *) S+=("$f");; esac; done
-swiftc -enable-bare-slash-regex -O -module-cache-path Build/modules -F "$W/sdk" -framework Sparkle \
+swiftc -j 4 -enable-bare-slash-regex -O -module-cache-path Build/modules -F "$W/sdk" -framework Sparkle \
   -Xlinker -rpath -Xlinker @executable_path/../Frameworks "${S[@]}" -o "$A/Contents/MacOS/LYRA"
 sed 's/studio.lyra.desktop/studio.lyra.dev/' Icon/Info.plist > "$A/Contents/Info.plist"
 cp -X Release/News.json Fonts/[!.]*.ttf Fonts/[!.]*-OFL.txt "$A/Contents/Resources/"

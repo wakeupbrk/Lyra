@@ -28,8 +28,8 @@ macOS 14 or later · Apple silicon and Intel · Free and open source
 
 1. [Download the installer](https://github.com/wakeupbrk/Lyra/releases/latest/download/Lyra.dmg) and double-click **Lyra.dmg**.
 2. Drag **Lyra** onto the **Applications** folder in the window. If you're replacing an older copy, quit it first.
-3. Open **Lyra** from Applications and play something in **Spotify** or **Apple Music**.
-4. macOS asks whether Lyra may control your music app. Choose **Allow**. Lyra uses it to read the song name and the playback position.
+3. Open **Lyra** from Applications and play something in **Spotify**, **Apple Music** or on **YouTube** in your browser.
+4. macOS asks whether Lyra may control your music app or browser. Choose **Allow**. Lyra uses it to read the song name and the playback position.
 
 Look for the **❞ quote mark** in your menu bar. Pick **Overlay**, **Cinema** or **Wallpaper** there and turn it on.
 
@@ -47,7 +47,7 @@ Lyra hasn't been notarized by Apple, so macOS warns you the first time. If you t
 
 <br>
 
-- Check **System Settings → Privacy & Security → Automation** and allow Lyra to control Spotify or Music.
+- Check **System Settings → Privacy & Security → Automation** and allow Lyra to control Spotify, Music or your browser.
 - Not every song has timed lyrics. In **Medium** or **Pro** you can add your own `.lrc` file with **Add lyrics…** in the Studio.
 - Instrumental songs stay quiet on purpose.
 
@@ -62,6 +62,12 @@ Lyra hasn't been notarized by Apple, so macOS warns you the first time. If you t
 | **Overlay** | Words float above your windows, with nothing behind them. Clicks go straight through. |
 | **Cinema** | Fills the whole screen and hides the pointer. Click anywhere or press Esc to leave. |
 | **Wallpaper** | Plays behind your windows and desktop icons, all day long. |
+
+## YouTube
+
+Play a song on YouTube in your browser and Lyra finds the words and follows along, through pauses and jumps too. Only music counts, so other videos stay quiet.
+
+Music videos and lyric files often don't start at the same moment. **Lyra Sync** fixes that: it listens to the song for a moment and moves the words to where they are sung. Turning it on requests permission to record system audio, and it needs macOS 26.
 
 ## The Studio
 
@@ -125,12 +131,14 @@ Lyra is free: no daily limit, no codes, nothing to buy. The code is here under t
 
 Lyra checks for a new version once a day and asks before installing it. Under **Preferences → Update checks** (Medium and Pro) you can make that automatic or manual, and **Check for updates** at the top of the panel looks right away. After an update Lyra shows you what's new. Updates are signed, and Lyra refuses any that aren't.
 
-After an update macOS may ask again whether Lyra can control your music app.
+After updating from 2.5 or earlier, macOS may ask for Lyra's permissions once more. Since 2.6 Lyra has a signature of its own, so macOS should remember them from then on.
 
 ## Privacy
 
 - Lyra has no account, no ads and no tracking.
 - To find lyrics it sends the song's title, artist, album and length to [LRCLIB](https://lrclib.net), a free lyrics database. If that has no word timing, Lyra looks in [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db), a public collection on GitHub: it searches a copy of the index on your Mac and downloads only the matching file. Turn off **Get lyrics automatically** to stop both.
+- For a YouTube song it reads the video's page for the title, category and length. It also asks [SponsorBlock](https://sponsor.ajay.app/) which parts are not the song, and sends only the first four characters of a code made from the video's address. Turn off **Follow YouTube** in the Music tab (Medium and Pro) to stop this.
+- **Lyra Sync** listens only to the browser that plays the song. The words are recognised on your Mac, and the sound is not saved and not sent anywhere.
 - Album covers are loaded from your music service. Update checks fetch one small file from GitHub, and the optional language fonts come from Google's font collection there.
 - Your settings stay on your Mac.
 
@@ -138,6 +146,8 @@ After an update macOS may ask again whether Lyra can control your music app.
 
 - Lyra is made and tested on an Apple silicon Mac. The Intel version is included but hasn't been tried on a real Intel Mac yet. If something looks off, please [open an issue](https://github.com/wakeupbrk/Lyra/issues).
 - The pictures use Lyra's own sample words. The demo video plays a real song.
+- Where the song starts in a music video comes from [SponsorBlock](https://sponsor.ajay.app/), used under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- YouTube was tried in Safari and Chrome. Edge, Brave, Arc, Vivaldi and Opera should work too but haven't been tested. Firefox isn't supported. **Lyra Sync** was tested with English songs only.
 - Lyra isn't affiliated with Spotify, Apple, Google, LRCLIB or AMLL.
 
 ## Credits

@@ -135,6 +135,14 @@ extension Model {
     FontPack.shared.asking = true
     try sheet([shot(Studio(panel: 0), NSSize(width: 1280, height: 810), 0.4)], "Offer.jpg")
     FontPack.shared.asking = false
+    if Listener.able {
+      syncAsking = true
+      try sheet([shot(Studio(panel: 3), NSSize(width: 1280, height: 810), 0.4)], "Sync.jpg")
+      answerSync(false)
+      precondition(!syncAsking && !listens && light.offered == true)
+      answerSync(true)
+      precondition(listens && learned == nil)
+    }
     let pages = [0, 3].map { p in shot(Studio(panel: p), NSSize(width: 1280, height: 810), 0.4) }
     try sheet(pages, "Pages.jpg")
     nudge = 0

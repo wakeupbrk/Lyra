@@ -860,12 +860,14 @@ final class Choreographer {
         let slots = plan(r, asp * 1.55, 1.45, 0.80, false, 0.98)
         var cursor: Pose?
         for (m, j) in r.enumerated() {
-          let a = t - words[j].start
+          // The first letter of a staged phrase arrives with the camera, so the stage is never empty.
+          let a = scope != nil && m == 0 ? max(0.0001, t - words[j].start) : t - words[j].start
           guard a > 0 else { continue }
           let text = words[j].text
           let gap = j + 1 < words.count ? words[j + 1].start - words[j].start : 0.5
           let units = type.shape(text, face, score.language).units
-          let pace = min(0.035 * Double(text.count) / Double(units), gap * 0.7 / Double(units))
+          // Some files give two words the same moment. Then there is no time to type, and all of it is there.
+          let pace = max(0.0005, min(0.035 * Double(text.count), gap * 0.7) / Double(max(1, units)))
           let shown = Int(a / pace) + 1
           let s = slots[m]
           var p = Pose(x: s.x, y: s.y, em: s.em)

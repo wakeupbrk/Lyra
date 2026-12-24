@@ -309,7 +309,12 @@ struct Track: Codable {
   var cover: String?
   var length: Double?  // seconds
   var at: Double?  // when the player gave this position, on the clock every app shares
-  var uri: String?  // Spotify's own name for the song
+  var uri: String?  // Spotify's own name for the song, or the video on YouTube
+  var raw: [String]?  // a video's title and channel as they are
+  var music: Bool?  // false for a video that is not a song
+  var app: String?, pid: Int32?  // the browser, and the process that makes its sound
+  // Whose lyrics are looked up without asking: titles that are real names of songs.
+  var known: Bool { ["Spotify", "Music"].contains(source) || source == "YouTube" && music == true }
   var id: String { artist + " - " + name }
 }
 // The song's own clock. Players answer a few times a second and not always truthfully: Spotify
@@ -417,7 +422,10 @@ private func script(_ source: String) -> NSAppleScript? {
   scripts[source] = s
   return s
 }
-func detect(_ chrome: Bool) -> Track? {
+func detect(_ chrome: Bool, tube: Track? = nil) -> Track? {
+  // macOS names the player that was started last. A song there wins, even over a Spotify that says
+  // it is playing while it is stuck; any other video waits its turn.
+  if let tube, tube.playing, tube.music != false { return tube }
   var paused: Track?
   for (id, app) in [
     ("com.spotify.client", "Spotify"), ("com.apple.Music", "Music"),
@@ -487,7 +495,7 @@ func detect(_ chrome: Bool) -> Track? {
     paused = tr
   }
   if paused == nil { coverID = "" }
-  return paused
+  return tube ?? paused
 }
 struct Pulse { var bass = 0.0, hit = 0.0, voice = 0.0, power = 0.0 }
 func analyze(_ url: URL) -> ([Pulse], Double) {

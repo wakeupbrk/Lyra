@@ -182,3 +182,95 @@ for k in 0..<60{seed=(seed*1103+377)%9973;let w=Double(k)*0.3;noise.append((w,re
 let sway=run(noise).dropFirst(360).map{$0.2-$0.0-20}
 precondition(sway.max()!-sway.min()!<0.015,"\(sway.max()!-sway.min()!)")
 print("song clock OK",ended.count,"sway",sway.max()!-sway.min()!)
+
+// Videos: names out of titles, the right tab, and no words during adverts.
+func names1(_ t:String,_ c:String)->String{let n=songNames(t,c)[0];return n.artist+" / "+n.title}
+for (t,c,want) in [
+  ("Waiting Takes Time","Josh Woodward - Topic","Josh Woodward / Waiting Takes Time"),
+  ("JOSH WOODWARD - Waiting Takes Time LYRICS SING-A-LONG 🎵","JF Music","JOSH WOODWARD / Waiting Takes Time"),
+  ("Ann Lee - Halo (Official Video) (4K Remaster)","Ann Lee","Ann Lee / Halo"),
+  ("Halo - Ann Lee [Lyrics]","Ann Lee Official","Ann Lee / Halo"),
+  ("Halo","AnnLeeVEVO","Ann Lee / Halo"),
+  ("Ann Lee - Halo (feat. Bo) | Official Music Video","Label","Ann Lee / Halo (feat. Bo)"),
+  ("ANN (안) 'Halo' Official MV","LABEL","ANN / Halo"),
+  ("ANN「ハロー」 Official Music Video","Ann","ANN / ハロー"),
+  ("Ann - Audio (Official Video)","Label","Ann / Audio"),
+  ("Ann-Lee – Halo HD","Label","Ann-Lee / Halo"),
+  ("Video Games","Ann","Ann / Video Games"),
+] { precondition(names1(t,c)==want,names1(t,c)+" <> "+want) }
+precondition(songNames("One - Two","Label").map(\.artist)==["One","Two","Label"])
+precondition(soundsLikeSong("A - B (Official Video)","X") && soundsLikeSong("B","X - Topic") && !soundsLikeSong("My trip - part 2","X"))
+precondition(Clip("https://www.youtube.com/watch?v=abc-_1&t=3")?.id=="abc-_1" && Clip("https://music.youtube.com/watch?v=q")?.music==true)
+precondition(Clip("https://notyoutube.com/watch?v=a")==nil && Clip("https://x.com/?u=youtube.com/watch")==nil && Clip("https://www.youtube.com/watch?v=a%26b")?.id==nil)
+let (ta,tb)=(["https://www.youtube.com/watch?v=a","Halo - YouTube"],["https://www.youtube.com/watch?v=b","(2) Lemon - YouTube"])
+precondition(Clip.find("Lemon",[ta,tb],last:nil)?.id=="b" && Clip.find("Buy this",[ta,tb],last:Clip(ta[0]))?.id=="a")
+precondition(Clip.find("Buy this",[ta,tb],last:nil)==nil && Clip.find("Buy this",[ta],last:nil)?.id=="a")
+let video=Video(page:#"x"videoDetails":{"videoId":"a","title":"Say \"Hi\" \u0026 go","lengthSeconds":"200","author":"Ann"},"category":"Music","ownerChannelName":"Ann - Topic"}"#)!
+precondition(video.title=="Say \"Hi\" & go" && video.length==200 && video.music && video.channel=="Ann - Topic" && Video(page:"<html>")==nil)
+var spot=[String:Double]()
+let clip=Clip(ta[0])!
+func tube(_ len:Double,_ el:Double,_ rate:Double,_ now:Double)->Track{YouTube.track(Sound(title:"t",artist:"c",length:len,elapsed:el,stamp:1000,rate:rate),clip,video,now:now,resume:&spot)}
+var y=tube(200.2,10,1,1005)
+precondition(y.playing && abs(y.time-(15-YouTube.lag("")))<1e-9 && y.music==true && y.known && y.uri=="youtube:a")
+y=tube(15,3,1,1006)  // an advert in the middle
+precondition(!y.playing && abs(y.time-(15-YouTube.lag("")))<1e-9 && y.length==200)
+precondition(!tube(200.2,60,0,1500).playing && tube(200.2,60,0,1500).time==60 && !tube(200.2,60,1,1500).playing)
+precondition(abs(tube(200.2,10,1.5,1002).time-(10+1.5*(2-YouTube.lag(""))))<1e-9)
+// Files made for the video outvote one with the plain name and the album's timing.
+func filed(_ t:String,_ a:String,_ d:Double,_ at:Double)->Sheet{sheet(t,a,d,(0..<8).map{String(format:"[00:%05.2f]line \(["one","two","three","four","five","six","seven","eight"][$0]) here",at+Double($0)*3)}.joined(separator:"\n"))}
+let uploads=[filed("Halo","Ann",263,9.86),filed("Ann - Halo (Official Music Video)","Ann",263,15.8),filed("Ann - Halo [Official Video]","Label",263.5,15.9),filed("Ann - Halo (Official Live Video)","Ann",263,30)]
+precondition(abs(pickVideo(uploads,"Halo","Ann",263,[])!.pick.lines[0].t-15.85)<0.1 && renamed(uploads,"Halo","Ann").count==3)
+let (album,movie)=(parse(uploads[0].syncedLyrics!),parse(uploads[1].syncedLyrics!))
+precondition(abs(slide(album,onto:movie)!-5.94)<0.01 && slide(Array(album.prefix(3)),onto:movie)==nil)
+// Everyone uploaded the album's timing, but the video opens with six seconds of film.
+let gaps=[Gap(from:0,to:5.96),Gap(from:206.22,to:208)]
+let copies=[filed("Halo","Ann",200,2.56),filed("Halo","Ann",201,2.6),filed("Halo","Ann",202,2.5),filed("Halo","Ann",208,2.56)]
+let v=pickVideo(copies,"Halo","Ann",208.2,gaps)!
+precondition(v.sure && abs(v.pick.lines[0].t-8.52)<0.1 && abs(v.pick.lines[7].t-29.52)<0.1)
+precondition(!pickVideo(copies,"Halo","Ann",208.2,[])!.sure && pickVideo(copies,"Halo","Ann",201,[])!.sure)
+// A quiet opening marked as "not music" stays part of the song when the video is as long as the album.
+let quiet=[filed("Halo","Ann",399,6),filed("Halo","Ann",399,6.05),filed("Halo","Ann",400,6.1),filed("Halo","Ann",365,6)]
+let q=pickVideo(quiet,"Halo","Ann",399.3,[Gap(from:0,to:3.2,agreed:false)])!
+precondition(q.sure && abs(q.pick.lines[0].t-6)<0.15 && [200,201,202].contains(usual(copies)!))
+precondition(trusted(gaps,208.2,copies)==gaps && trusted([Gap(from:0,to:3.2,agreed:false)],399.3,quiet).isEmpty)
+// With votes it counts even if the length fits without it.
+precondition(abs(pickVideo(quiet,"Halo","Ann",399.3,[Gap(from:0,to:5.6)])!.pick.lines[0].t-11.6)<0.15)
+// A mark that is a second late gives way to a file timed to the video.
+precondition(abs(pickVideo(copies+[filed("Halo","Ann",208,7.7)],"Halo","Ann",208.2,gaps)!.pick.lines[0].t-7.7)<0.1)
+// Another cut: the file that starts as late as the video does is the one made for it.
+let cut=[filed("Halo","Ann",200,2.5),filed("Halo","Ann",200,2.45),filed("Halo","Ann",200,2.55),filed("Halo","Ann",201,2.6),filed("Halo","Ann",263,2.5),filed("Halo","Ann",263,2.55),filed("Halo","Ann",263,25.5)]
+precondition(abs(pickVideo(cut,"Halo","Ann",263,[Gap(from:0,to:23)])!.pick.lines[0].t-25.5)<0.1)
+// A break in the middle only moves what comes after it.
+precondition(spread(parse("[00:10.00]a\n[00:50.00]b"),[Gap(from:20,to:25)]).map(\.t)==[10,55])
+precondition(Gap.joined([Gap(from:0,to:5),Gap(from:4,to:6),Gap(from:9,to:9)])==[Gap(from:0,to:6)])
+let marks=Data(#"[{"videoID":"a","segments":[{"category":"music_offtopic","segment":[0,6],"votes":1,"videoDuration":208},{"category":"music_offtopic","segment":[50,60],"votes":-1,"videoDuration":208},{"category":"music_offtopic","segment":[0,30],"votes":3,"videoDuration":300}]},{"videoID":"b","segments":[{"category":"music_offtopic","segment":[0,99],"votes":1}]}]"#.utf8)
+precondition(SponsorBlock.read(marks,"a",208.2)==[Gap(from:0,to:6)])
+print("youtube OK")
+
+// Lining up by ear: made-up songs with a chorus, heard with every fourth word wrong.
+do {
+  func song(_ seed: Int, _ from: Double) -> [Sung] {
+    let chorus = ["shine", "over", "me", "tonight", "shine", "over", "me"]
+    let verse = (0..<120).map { "w\(($0 * 7 + seed * 1000) % 5000 + 10)x" }
+    let words = Array(verse[..<40]) + chorus + Array(verse[40..<80]) + chorus + Array(verse[80...]) + chorus
+    return words.enumerated().map { Sung(from + Double($0) * 0.4, $1)! }
+  }
+  let lyrics = song(1, 10)
+  func heard(_ from: Int, _ n: Int, _ later: Double, _ s: [Sung]) -> [Sung] {
+    s[from..<from + n].enumerated().map { i, w in
+      var h = w
+      h.t += later + (i % 2 == 0 ? 0.08 : -0.08)
+      if i % 4 == 3 { h.word = "mm" }
+      return h
+    }
+  }
+  for later in [0.0, 0.7, -0.6, 5.7, -5.7, 23] {
+    let f = fit(heard(0, 40, later, lyrics), lyrics)!
+    precondition(sure(f) && abs(f.move - later) < 0.12, "ear \(later) \(f)")
+  }
+  precondition(fit(heard(0, 30, 0, song(2, 10)), lyrics).map { sure($0) } != true)  // another song
+  precondition(fit(heard(40, 7, 0, lyrics), lyrics).map { sure($0) } != true)  // only the chorus, which comes three times
+  precondition(fit([], lyrics) == nil && fit(heard(0, 30, 0, lyrics), []) == nil)
+  precondition(Sung(1, "Don\u{2019}t,")!.word == "dont" && Sung(1, "Été")!.word == "ete" && Sung(1, "—") == nil)
+  print("ear OK")
+}

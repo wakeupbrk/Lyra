@@ -75,6 +75,11 @@ extension Model {
       checkMenus(out)
       return
     }
+    if args.contains("--sync") {
+      setvbuf(stdout, nil, _IOLBF, 0)
+      try checkSync()
+      return
+    }
     if args.contains("--levels") {
       try checkLevels(out)
       return
@@ -350,6 +355,8 @@ extension Model {
       let songs = [
         "[00:00.00]Run run run run run run run run\n[00:00.90]Go\n[00:01.10]Now\n[00:01.30]I said it again and again and again and again\n[00:02.60]Extraordinarily complicated circumstances\n[00:04.00]Go",
         "[00:00.00]Hold me\n[00:03.00]Hold me\n[00:06.00]Until the morning light comes home\n[00:09.50]Hold me",
+        // Real files give two or three words the same moment, whole lines too, or go back in time.
+        "[00:00.00]<00:00.00>Lamps <00:00.40>by <00:00.40>the <00:00.90>staircase\n[00:01.60]<00:01.60>All <00:01.60>at <00:01.60>once <00:02.20>again\n[00:03.00]<00:03.00>Wait <00:03.50>for <00:03.40>me <00:03.90>now\n[00:04.60]Together\n[00:04.60]Together\n[00:05.40]<00:05.40>Goodbye <00:05.40>now",
       ].map { Score(parse($0)) } + [demoScore]
       let m = Choreographer(Stage.type)
       m.inks = tone.inks
