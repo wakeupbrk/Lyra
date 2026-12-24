@@ -4,16 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <channel>
 <title>Lyra</title>
 <item>
-<title>Lyra 2.6.1</title>
-<sparkle:version>11</sparkle:version>
-<sparkle:shortVersionString>2.6.1</sparkle:shortVersionString>
+<title>Lyra 2.7</title>
+<sparkle:version>12</sparkle:version>
+<sparkle:shortVersionString>2.7</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Now with YouTube</h2><h3>New</h3><ul><li><b>YouTube.</b> Play a song on YouTube in your browser and Lyra follows it, just like Spotify and Apple Music.</li><li><b>Lyra Sync.</b> Listens to a YouTube song for a moment and moves the words to where they are sung. Turning it on requests permission to record system audio. The sound stays on your Mac. Needs macOS 26.</li><li><b>A signature of its own.</b> macOS may ask for Lyra&#x27;s permissions once more after this update. From then on it should remember them.</li></ul><h3>Fixed</h3><ul><li><b>Wallpaper stays on.</b> Checking for updates no longer turns the Wallpaper black.</li><li><b>No more sudden quit.</b> Lyra could quit when two words of a song were timed to the same moment.</li></ul>]]></description>
+<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Songs without words</h2><h3>New</h3><ul><li><b>12 visualizers.</b> Instrumentals and songs whose lyrics can&#x27;t be found get a moving picture in the colors of the cover, and a small label says why there are no words. Every song gets its own. Pick one or turn them off in the Studio.</li><li><b>Follow the beat.</b> Visualizers move with the music from Spotify, Apple Music and YouTube, and drift on by themselves while it&#x27;s paused. Turning it on requests permission to record system audio. It&#x27;s already on if you use Lyra Sync. The sound stays on your Mac. Needs macOS 14.4.</li></ul>]]></description>
 <sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Lyra/releases</sparkle:fullReleaseNotesLink>
-<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.6.1/Lyra.dmg" length="4916224" type="application/octet-stream" sparkle:edSignature="V+GpkevUJzz0eWfA+JUuPW+6+viCr37Ud/sV0nMbQyOguAgJS7beOOPHVxins/18zN8LiR7O41vu+v6zshRqAQ=="></enclosure>
+<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.7/Lyra.dmg" length="5421056" type="application/octet-stream" sparkle:edSignature="W0mhhvnjOUKEgXLDpEmfFKKZzhL2bmSkMPo5/UQXYi3tdl9fkjn4dAJa4HeK8m+bdijH4TXR1ndUSwz51FNmDw=="></enclosure>
 </item>
 </channel>
 </rss><!-- sparkle-signatures:
-edSignature: DySZ5s9X5bdPrtGMpjZcXQG+8LSZT+GwHfWrV0eUgEYp2iIxTxrHfg94TsjxVkLLl8P49eXpu8XelMb0/N8JCg==
-length: 2002
+edSignature: 2rdFfg9M0bzAgkVw/6Nqdjpujw+HpoydbrlKNyNREJhs5L3juGm8XpqGRK3VP1VRF4X3DdLl8BnPDxtcln89Aw==
+length: 1848
 -->
