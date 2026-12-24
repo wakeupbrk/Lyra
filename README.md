@@ -14,9 +14,9 @@ macOS 14 or later · Apple silicon and Intel · Free and open source
 
 [Styles](#22-ways-to-move) · [Backgrounds](#14-backgrounds) · [Controls](#controls) · [First launch help](#get-started)
 
-<a href="demo/Lyra-demo.mp4"><img src="screenshots/demo.jpg" alt="Play the demo: lyrics moving across a real desktop, with sound" width="100%"></a>
+<a href="https://cdn.jsdelivr.net/gh/wakeupbrk/Lyra@v2.5/demo/Lyra-demo.mp4"><img src="screenshots/demo.jpg" alt="Play the demo: lyrics moving across a real desktop, with sound" width="100%"></a>
 
-**[▶ Watch the demo with sound](demo/Lyra-demo.mp4)** · a real desktop, 33 seconds
+**[▶ Watch the demo with sound](https://cdn.jsdelivr.net/gh/wakeupbrk/Lyra@v2.5/demo/Lyra-demo.mp4)** · a real desktop, 33 seconds
 
 <sub>Song: “Waiting Takes Time” by [Josh Woodward](https://www.joshwoodward.com/song/WaitingTakesTime), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened and faded.</sub>
 
