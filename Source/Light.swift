@@ -24,16 +24,20 @@ struct Lighting: Codable {
   var fonts: Int?  // the language fonts: nil not asked yet, 1 no, 2 yes; see FontPack.swift
   var youtube: Bool?  // follow YouTube in the browser, see YouTube.swift; on unless turned off
   var nudges: [String: Double]?  // seconds the words come later, by song
+  var vibes: [String: Int]?  // chosen by hand for one song, see Moods.swift
   var listen: Bool?  // line up the words by ear, see Listen.swift; off unless turned on
-  var offered: Bool?  // the Lyra Sync panel has been shown once
+  var offered: Bool?  // the Vega Sync panel has been shown once
   var ears: [String: Double]?  // what listening found, by video and lyrics
   var visual: Int?  // for songs without words, see Visuals.swift: nil a new one every song, 0 none
-  var hear: Bool?  // visualizers listen to the player, see Beat.swift; unless set, the same as Lyra Sync
+  var shy: Bool?  // the window hides its controls while a song plays; on unless turned off
+  var waves: Double?  // how much the words stir the backdrop, see Water.swift; half unless set
+  var cursor: Bool?  // the backdrop follows the mouse, see Water.swift; off unless turned on
+  var hear: Bool?  // visualizers listen to the player, see Beat.swift; unless set, the same as Vega Sync
 }
 // Colour state. Songs and themes cross-fade; dragging a control follows the hand at once.
 final class Tint {
   struct Key: Equatable {
-    var song = 0, theme: String?, match: Bool?, mood: Int?, flip: Bool?
+    var song = 0, act = 0, theme: String?, match: Bool?, mood: Int?, flip: Bool?, vibe: Vibe?
     var colors = [[Double]](), card: [Double]?, gain = 0.0
   }
   var cover = twilight, song = 0, key: Key?
@@ -51,7 +55,8 @@ extension Model {
   // Whether the backdrop takes the lyric colours. Looks saved before themes keep the album glow.
   var matched: Bool { look.match ?? (theme != nil || mixing) }
   private func resolve() -> Tone {
-    let album = tint.cover.tone(look.mood ?? 0)
+    let own = reeling ? Showreel.all[onstage].theme.flatMap { n in themes.first { $0.name == n } } : nil
+    let album = own?.tone ?? (reeling ? nil : wears(direction.id)) ?? tint.cover.tone(look.mood ?? 0).leaning(vibe)
     var tone = theme?.tone ?? album
     if customInk {
       func c(_ v: [Double]) -> RGB { RGB(clamp(v[0]), clamp(v[1]), clamp(v[2])) }
@@ -113,7 +118,7 @@ extension Model {
   var tone: Tone {
     let l = look
     let key = Tint.Key(
-      song: tint.song, theme: l.theme, match: l.match, mood: l.mood, flip: l.flip,
+      song: tint.song, act: reeling ? onstage : showreel && track == nil ? 100 + (directions.firstIndex { $0.id == direction.id } ?? 0) : 0, theme: l.theme, match: l.match, mood: l.mood, flip: l.flip, vibe: vibe,
       colors: l.colors, card: l.card, gain: l.gain)
     guard let old = tint.key, old != key else {
       if tint.key == nil {
@@ -126,13 +131,13 @@ extension Model {
     let now = CACurrentMediaTime()
     let before = shown(now)  // asked first, because resolving lays out new stops
     let next = resolve()
-    let song = old.song != key.song
+    let song = old.song != key.song || old.act != key.act
     let choice = song || old.theme != l.theme || old.match != l.match || old.mood != l.mood
-      || old.flip != l.flip
+      || old.flip != l.flip || old.vibe != key.vibe
     if choice && (next != tint.to || !tint.stops.isEmpty || mixing) {
       tint.from = before
       if song || old.theme != l.theme { tint.heard = 0 }
-      tint.length = song ? 1.6 : 0.45
+      tint.length = song || old.vibe != key.vibe ? 1.6 : 0.45
       tint.start = now
       // Review sheets run on their own clock and want the finished colours.
       if reviewClock != nil && !song { tint.start = -10 }

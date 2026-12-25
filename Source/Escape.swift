@@ -24,15 +24,16 @@ final class EscapeKey {
         return noErr
       }, 1, &spec, nil, &handler)
   }
+  static let label = "⌃⌥⌘V"  // Lyra has the same with an L
   func arm() -> Bool {
     if hotKey != nil { return true }
     guard handler != nil else { return false }
     return RegisterEventHotKey(
-      UInt32(kVK_ANSI_L), UInt32(controlKey | optionKey | cmdKey),
+      UInt32(kVK_ANSI_V), UInt32(controlKey | optionKey | cmdKey),
       EventHotKeyID(signature: 0x4C59_5241, id: 1), GetApplicationEventTarget(), 0, &hotKey)
       == noErr
   }
-  // Esc belongs to Lyra only while Cinema covers the screen, so it works even if focus is lost.
+  // Esc belongs to Vega only while Cinema covers the screen, so it works even if focus is lost.
   func watchEscape(_ on: Bool) {
     if on, escape == nil {
       RegisterEventHotKey(

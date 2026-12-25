@@ -5,7 +5,7 @@ extension Model {
   // --sync song.wav --video id --title "Artist - Name" --length 180
   // Plays a recording that starts where the video does, muted at the speakers, and reports positions
   // that are wrong the way a browser's are: by another amount after the start, a pause and each jump.
-  // Lyra Sync has to put the words back on the sound every time. Settings are not touched.
+  // Vega Sync has to put the words back on the sound every time. Settings are not touched.
   func checkSync() throws {
     guard let file = option("--sync"), let id = option("--video"), let title = option("--title"),
       let length = Double(option("--length") ?? ""), #available(macOS 14.4, *) else { return print("what to play?") }

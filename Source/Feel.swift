@@ -10,6 +10,7 @@ struct Feel {
   var hook = [Bool]()  // phrases that come back: the chorus, mostly
   var cue = [Int]()  // the style a phrase asks for by what it says, or -1
   var seed = 0  // gives each song its own favourites
+  var vibe: Vibe?, bounce = 1.0, slack = 1.0  // see Vibe.swift
 
   func heat(_ n: Int) -> Double { heat.indices.contains(n) ? heat[n] : 0.5 }
 
@@ -67,7 +68,7 @@ struct Feel {
     cue = texts.map { Self.meaning($0) }
   }
 
-  // A few words describe a movement that Lyra can make. Checked in the languages it hears most.
+  // A few words describe a movement that Vega can make. Checked in the languages it hears most.
   private static let sense: [(Int, Set<String>)] = [
     (17, ["fall", "falling", "fell", "down", "drop", "rain", "raining", "tears", "caer", "cae", "lluvia", "tombe", "tomber", "pluie", "fallen", "regen", "cair", "chuva", "pioggia", "cade"]),
     (8, ["rise", "climb", "higher", "up", "stairs", "subir", "sube", "arriba", "monter", "monte", "steigen", "hoch", "salire", "sobe"]),
@@ -92,7 +93,7 @@ struct Feel {
   }
   // How large a phrase is set. A quiet verse sits back, so the chorus has somewhere to go.
   func size(_ n: Int) -> Double {
-    level.indices.contains(n) ? Self.pick(level[n], 0.77, 0.92, 1.14) : level.isEmpty ? 1 : 0.92
+    level.indices.contains(n) ? Self.pick(level[n], 0.88, 1.0, 1.17) : level.isEmpty ? 1 : 1.0
   }
   // Light behind the words: a little lower in a quiet verse, up for the chorus. 1 is unchanged.
   func light(_ n: Int, _ age: Double) -> Double {

@@ -3,10 +3,14 @@ import SwiftUI
 
 struct Key: Codable, Identifiable { var id = UUID(), time = 0.0, x = 0.0, y = 0.0, scale = 1.0 }
 struct Look: Codable {
-  var style = 0, font = wildMix, size = 1.0, gain = 0.8, dust = 0.0, ease = 1,
+  var style = 0, font = directorsCut, size = 1.0, gain = 0.8, dust = 0.0, ease = 1,
     keys = [Key(), Key(time: 1, scale: 1.035)]
   var weight: Double?
   var fluid: Bool?  // sizes follow the song; on unless turned off
+  var finish: Int?  // what the letters are made of, see Finish.swift; nil what the direction asks for
+  var direction: String?  // see Direction.swift; nil a new one for every song
+  var velocity: String?, curve: [Double]?  // see Velocity.swift; nil whatever suits the song
+  var vibe: Int?  // see Vibe.swift; nil whatever the song feels like
   // Untouched colors mean the album's own. A theme name wins over them.
   var colors = [[0.99, 0.96, 0.88], [0.98, 0.46, 0.27]]
   var theme: String?, match: Bool?, mood: Int?, flip: Bool?, card: [Double]?
@@ -25,6 +29,7 @@ extension Look {
   static func read(_ u: URL) throws -> Look? {
     var l = try JSONDecoder().decode(Look.self, from: Data(contentsOf: u))
     // Colour extras from another version fall back quietly instead of losing the whole look.
+    if l.velocity != nil, l.graph == nil { l.velocity = nil }
     if l.card?.count != 3 { l.card = nil }
     if let m = l.mood, !moods.indices.contains(m) { l.mood = nil }
     if let t = l.theme, t != colorMix, !themes.contains(where: { $0.name == t }) { l.theme = nil }
@@ -46,7 +51,7 @@ let demo = parse(
   [00:12.00]We were never background noise
   [00:14.00]Turn the page
   """)
-let demoScore = Score(demo)
+var demoScore = Score(demo)  // set again when a vibe is chosen by hand
 class Model: ObservableObject {
   let session = CACurrentMediaTime()
   static let shared = Model()
@@ -57,7 +62,9 @@ class Model: ObservableObject {
     ?? Lighting()
   @Published var artworkLabel = "Default palette"
   @Published var coverImage: NSImage?
-  let tint = Tint(), scenery = Scenery()
+  let tint = Tint(), scenery = Scenery(), finishes = Finishes(), director = Director(), air = Air()
+  var heardVibe: Vibe? { follows ? score.heard : nil }
+  var stagedFor = ""
   var coverTask: Task<Void, Never>?
   var presentation: NSApplication.PresentationOptions?
   func persist() {
@@ -72,12 +79,15 @@ class Model: ObservableObject {
   @Published var track: Track?
   @Published var lines = [Line]() {
     didSet {
-      score = Score(lines, follow: follows)
+      score = Score(lines, follow: follows, vibe: wished, curve: look.graph, title: track?.name ?? "", artist: track?.artist ?? "")
       // A song with a long enough intro opens with its title. Cutting the card short because the
       // lyrics had just arrived looked like a fault.
       let first = score.words.first?.start ?? 0
       curtain = first > 2.4 ? min(8.6, first - 0.3) : 0
-      if !score.words.isEmpty { quiet(nil) }
+      if !score.words.isEmpty {
+        quiet(nil)
+        staged()
+      }
     }
   }
   // Whether motion and light follow what kind of song it is.
@@ -119,11 +129,14 @@ class Model: ObservableObject {
   @Published var preview = false
   @Published var screen = 0
   @Published var mode = 0
+  var insisted = false  // full screen was asked for by hand, so it doesn't wait for music
   @Published var selected = 0
   @Published var bpm = 0.0
   var head = Playhead(), player: AVAudioPlayer?, analysis = [Pulse](), timer: Timer?,
     window: NSWindow?
   var origin = CACurrentMediaTime()
+  @Published var onstage = 0  // see Showreel.swift
+  var showreel = !CommandLine.arguments.contains("--check")
   var reviewClock: Double?, reviewTime: Double?
   var time: Double {
     if let reviewTime { return reviewTime }
@@ -135,7 +148,7 @@ class Model: ObservableObject {
   var active: Bool { preview || track == nil || track?.playing == true }
   let ear = Listener()
   var rehearsing = false  // a check listens without a window, see ReviewSync.swift
-  @Published var syncAsking = false  // the Lyra Sync panel is up
+  @Published var syncAsking = false  // the Vega Sync panel is up
   var earFor: String?, earStart = 0.0, earAgain = 0.0, quiet = false
   var glide: (from: Double, at: Double)?  // a correction on its way in
   var probe: Process?, lastReply = 0.0, probeFor = [String](), generation = 0
@@ -154,6 +167,7 @@ class Model: ObservableObject {
     NSWorkspace.shared.notificationCenter.addObserver(
       forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
     ) { [weak self] _ in self?.reconcile() }
+    Curtain.start()
     let t = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in self?.poll() }
     timer = t
     RunLoop.main.add(t, forMode: .common)
@@ -174,8 +188,11 @@ class Model: ObservableObject {
       forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
     ) { [weak self] _ in if let self { self.show(self.mode) } }
   }
-  func receive(_ heard: Track?) {
+  func receive(_ answer: Track?) {
     let now = CACurrentMediaTime()
+    // A song that was paused before Vega had ever heard it, last night's say, doesn't take the stage. The showreel
+    // goes on until somebody presses play.
+    let heard = showreel && track == nil && answer?.playing == false ? nil : answer
     // The position belongs to the moment it was read, not to when it got here.
     head.hear(heard, heard?.at.map { clamp($0, now - 2, now) } ?? now)
     var next = head.song
@@ -189,8 +206,8 @@ class Model: ObservableObject {
     if changed || fresh || next?.playing != track?.playing || next?.rate != track?.rate { track = next }
     if fresh { artwork() }
     if changed {
-      if rotating, let next, next.music != false { turn(to: next) }
       titleScore = Self.title(next)
+      titleScore.retime(look.graph)
       preview = false
       origin = now
       artwork()
@@ -199,21 +216,34 @@ class Model: ObservableObject {
     reconcile()
   }
   // Songs without lyrics get a title card built from the track's own metadata.
+  // A title as it would stand on a poster: "Song (feat. X) - 2011 Remaster" is "Song". What makes it
+  // another recording (a remix, live) stays.
+  static func billed(_ s: String) -> String {
+    let t = s.replacing(/\s*[\(\[](?![^\)\]]*(taylor|acoustic|live|remix|sped|slowed))[^\)\]]*(feat|ft\.|with |from |remaster|version|edit|explicit|deluxe|prod)[^\)\]]*[\)\]]/.ignoresCase(), with: "")
+      .replacing(/\s-\s(?!.*(taylor|acoustic|live|remix|sped|slowed)).*(remaster|version|edit|mono|stereo).*$/.ignoresCase(), with: "")
+      .replacing(/\s(feat\.|ft\.)\s.*$/.ignoresCase(), with: "").trimmingCharacters(in: .whitespaces)
+    return t.isEmpty ? s : t
+  }
   static func title(_ track: Track?) -> Score {
     guard let track else { return Score([]) }
     func words(_ s: String) -> [String] { s.split(separator: " ").prefix(10).map(String.init) }
-    func line(_ t: Double, _ w: [String]) -> Line {
-      Line(t: t, words: w, times: w.indices.map { t + Double($0) * 0.22 })
+    func line(_ t: Double, _ w: [String], _ end: Double) -> Line {
+      var l = Line(t: t, words: w, times: w.indices.map { t + Double($0) * 0.22 })
+      l.end = end
+      return l
     }
     let artist = track.source == "File" ? [] : words(track.artist)
-    let name = words(track.name)
+    let name = words(billed(track.name))
     return Score(
-      artist.isEmpty ? [line(0.2, name)] : [line(0.2, name), line(5, artist)])
+      // The cover has a moment to itself before the artist. With nobody to name, the title stays up.
+      artist.isEmpty ? [line(0.2, name, 8.6)] : [line(0.2, name, 3.1), line(5, artist, 8.6)])
   }
   weak var studio: Stage?
   var pace = 0.0
   func poll() {
-    if let stage = studio, let win = stage.window, win.isVisible,
+    Curtain.look(CACurrentMediaTime())
+    reel()
+    if !Curtain.closed, let stage = studio, let win = stage.window, win.isVisible,
       win.occlusionState.contains(.visible), !win.isMiniaturized,
       stage.isPaused || CACurrentMediaTime() - stage.last > 1.2
     {
@@ -249,9 +279,10 @@ class Model: ObservableObject {
         }
         DispatchQueue.global(qos: .utility).async {
           var pending = Data()
-          while proc.isRunning {
+          // This runs for as long as the app does. Without a pool of its own every answer ever read stays in memory.
+          func answer() -> Bool {
             let bytes = pipe.fileHandleForReading.availableData
-            if bytes.isEmpty { break }
+            if bytes.isEmpty { return false }
             pending.append(bytes)
             while let e = pending.firstIndex(of: 10) {
               let value = try? JSONDecoder().decode(Track.self, from: pending.prefix(upTo: e))
@@ -262,7 +293,9 @@ class Model: ObservableObject {
                 self.receive(value)
               }
             }
+            return true
           }
+          while proc.isRunning, autoreleasepool(invoking: answer) {}
         }
       }
     }
@@ -274,7 +307,7 @@ class Model: ObservableObject {
   func reconcile() {
     // A video that is not a song only counts once it has words.
     let song = track?.playing == true && (track?.music != false || !lines.isEmpty)
-    let wants = mode != 0 && (mode == 3 || preview || song)
+    let wants = mode != 0 && (mode == 3 || insisted || preview || song)
     if !wants {
       if window != nil { dismiss() }
       return
@@ -287,7 +320,7 @@ class Model: ObservableObject {
       w.orderFrontRegardless()
       stage.visibility()
     }
-    if w.occlusionState.contains(.visible) && CACurrentMediaTime() - stage.last > 1.5 { show(mode) }
+    if !Curtain.closed && w.occlusionState.contains(.visible) && CACurrentMediaTime() - stage.last > 1.5 { show(mode) }
   }
   var file: URL { file(track) }
   func file(_ t: Track?) -> URL {
@@ -426,7 +459,7 @@ class Model: ObservableObject {
   }
   func save() {
     let panel = NSSavePanel()
-    panel.nameFieldStringValue = "LYRA.json"
+    panel.nameFieldStringValue = "Vega look.json"
     if panel.runModal() == .OK, let url = panel.url {
       do { try JSONEncoder().encode(look).write(to: url) } catch {
         status = error.localizedDescription

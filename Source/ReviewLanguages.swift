@@ -145,7 +145,7 @@ extension Model {
           let ink = stage.motion.out
           if ink.reduce(Float(0), { $0 + max(0, $1.ink.w) }) < 0.5 { bad.append("\(v.1) \(styles[s]) empty") }
           if ink.contains(where: { !($0.word.sum() + $0.move.sum() + $0.rect.sum()).isFinite }) { bad.append("\(v.1) \(styles[s]) not finite") }
-          if [7, 21, 22].contains(s) { continue }
+          if passing.contains(s) { continue }  // these run through the frame
           var bytes = [UInt8](repeating: 0, count: 480 * 300 * 4)
           stage.offline!.getBytes(&bytes, bytesPerRow: 1920, from: MTLRegionMake2D(0, 0, 480, 300), mipmapLevel: 0)
           let cut = (0..<480).contains { bytes[$0 * 4 + 3] > 24 || bytes[(299 * 480 + $0) * 4 + 3] > 24 }

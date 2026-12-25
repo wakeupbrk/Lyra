@@ -26,7 +26,7 @@ extension Model {
   // Puts on a theme, or the album's own colours when nil. Custom colours are let go.
   func wear(_ t: Theme?) {
     var l = look
-    // The plain colours go along so that older versions of Lyra still show the right letters.
+    // The plain colours go along so that older versions of Vega still show the right letters.
     (l.colors, l.theme, l.card, l.flip) = (t?.colors ?? Look().colors, t?.name, nil, nil)
     if t == nil && l.match == true { l.match = nil }
     look = l
@@ -38,8 +38,9 @@ extension Model {
   }
 }
 struct LyricColors: View {
+  enum Part { case strip, dials }
+  var part = Part.dials
   @ObservedObject var m = Model.shared
-  private let face = "HelveticaNeue-Bold"
   private var album: Bool { m.theme == nil && !m.customInk && !m.mixing }
 
   // Editing starts from the colours on screen.
@@ -78,81 +79,47 @@ struct LyricColors: View {
       Text(name).font(Skin.ui(10.5)).foregroundStyle(Skin.mute).accessibilityHidden(true)
     }.frame(maxWidth: .infinity)
   }
-  private func frame(_ on: Bool, _ radius: CGFloat) -> some View {
-    RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(
-      on ? Skin.paper : Skin.line, lineWidth: on ? 2 : 1)
+  private func letters(_ i: Inks, _ glow: Palette) -> some View {
+    ZStack {
+      Halo(glow: glow)
+      HStack(alignment: .firstTextBaseline, spacing: 0) {
+        Text("A").foregroundStyle(Color(i.main))
+        Text("a").foregroundStyle(Color(i.second))
+      }.font(Font(displayFace("Flex", 34) as CTFont)).tracking(-0.8)
+    }
   }
-  private func tile(_ t: Theme) -> some View {
-    let on = m.theme?.name == t.name
-    let i = t.tone.inks
-    return Button { m.wear(t) } label: {
-      VStack(spacing: 6) {
-        ZStack {
-          Halo(glow: t.tone.glow)
-          HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Text("A").foregroundStyle(Color(i.main))
-            Text("a").foregroundStyle(Color(i.second))
-          }.font(.custom(face, fixedSize: 21)).tracking(-0.8)
-        }.frame(height: 42).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-          .overlay(frame(on, 11))
-        Text(t.name).font(Skin.ui(10.5, on ? .semibold : .regular)).lineLimit(1).fixedSize()
-          .foregroundStyle(on ? Skin.paper : Skin.mute)
-      }.contentShape(Rectangle())
-    }.buttonStyle(Press()).accessibilityLabel(t.name + " theme")
-      .accessibilityAddTraits(on ? .isSelected : [])
+  // Cards for the shelf. The album first, then the whole wheel at a glance, then the themes.
+  @ViewBuilder private var strip: some View {
+    let tone = m.tint.cover.tone(m.look.mood ?? 0).leaning(m.vibe)
+    Card(name: "Album", note: "From the cover of every song", on: album, wide: 104, pick: { m.wear(nil) }) { _ in
+      if let art = m.coverImage {
+        Image(nsImage: art).resizable().aspectRatio(contentMode: .fill).blur(radius: 5).overlay(Color.black.opacity(0.35))
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+          Text("A").foregroundStyle(Color(tone.inks.main))
+          Text("a").foregroundStyle(Color(tone.inks.second))
+        }.font(Font(displayFace("Flex", 34) as CTFont)).tracking(-0.8)
+      } else { letters(tone.inks, tone.glow) }
+    }
+    Card(name: colorMix, note: "Starts in the album's colors and slowly moves through all the others while the song plays.", on: m.mixing, wide: 104, pick: { m.wearMix() }) { _ in
+      LinearGradient(colors: wheel.map { Color($0.glow[2]) }, startPoint: .leading, endPoint: .trailing)
+    }.id(AnyHashable(colorMix))
+    ForEach(m.shownThemes, id: \.name) { t in
+      Card(name: t.name, note: "", on: m.theme?.name == t.name, wide: 104, pick: { m.wear(t) }) { _ in letters(t.tone.inks, t.tone.glow) }.id(AnyHashable(t.name))
+    }
   }
-  private var cover: some View {
-    let tone = m.tint.cover.tone(m.look.mood ?? 0)
-    let i = tone.inks
-    return Button { m.wear(nil) } label: {
-      ZStack(alignment: .leading) {
-        Halo(glow: tone.glow)
-        HStack(spacing: 11) {
-          if let art = m.coverImage {
-            Image(nsImage: art).resizable().aspectRatio(contentMode: .fill).frame(width: 40, height: 40)
-              .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-          }
-          HStack(alignment: .firstTextBaseline, spacing: 5) {
-            Text("Album").foregroundStyle(Color(i.main))
-            Text("colors").foregroundStyle(Color(i.second))
-          }.font(.custom(face, fixedSize: 21)).tracking(-0.7)
-          Spacer(minLength: 0)
-        }.padding(.leading, m.coverImage == nil ? 16 : 9)
-      }.frame(height: 58).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(frame(album, 13)).contentShape(Rectangle())
-    }.buttonStyle(Press()).accessibilityLabel("Album colors")
-      .accessibilityHint("Takes the lyric colors from the cover").accessibilityAddTraits(album ? .isSelected : [])
-  }
-  // The whole wheel at a glance, in the order the mix travels it.
-  private var mix: some View {
-    Button { m.wearMix() } label: {
-      ZStack(alignment: .leading) {
-        LinearGradient(colors: wheel.map { Color($0.glow[2]) }, startPoint: .leading, endPoint: .trailing)
-        LinearGradient(colors: [.black.opacity(0.82), .black.opacity(0.30)], startPoint: .leading, endPoint: .trailing)
-        Text(colorMix).font(.custom(face, fixedSize: 21)).tracking(-0.7).foregroundStyle(Skin.paper)
-          .padding(.leading, 16)
-      }.frame(height: 48).clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-        .overlay(frame(m.mixing, 13)).contentShape(Rectangle())
-    }.buttonStyle(Press()).help("Starts in the album's colors and slowly moves through all the others while the song plays.")
-      .accessibilityLabel(colorMix).accessibilityAddTraits(m.mixing ? .isSelected : [])
-  }
-  var body: some View {
+  var body: some View { if part == .strip { strip } else { dials } }
+  private var dials: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack {
-        Text("LYRIC COLORS").font(Skin.ui(10.5, .semibold)).tracking(1.1).foregroundStyle(Skin.mute)
+        Text("Colors").font(Skin.ui(13, .semibold)).foregroundStyle(Skin.paper)
         Spacer()
         if m.customInk { Text("Custom").font(Skin.ui(11, .semibold)).foregroundStyle(Skin.paper) }
       }
-      cover
-      mix
       if m.level != .basic && (album || m.mixing || !m.matched) {
         // Moods shape whatever still comes from the album, letters or glow.
         Segments(items: moods, picked: m.look.mood ?? 0, tall: 34, fill: true) {
           m.look.mood = $0 == 0 ? nil : $0
         }.accessibilityElement(children: .contain).accessibilityLabel("Album mood")
-      }
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 11) {
-        ForEach(m.shownThemes, id: \.name) { tile($0) }
       }
       if !album && m.level != .basic {
         Toggle(isOn: Binding(get: { m.matched }, set: { m.look.match = $0 })) {
@@ -167,19 +134,12 @@ struct LyricColors: View {
             Image(systemName: "arrow.left.arrow.right").font(.system(size: 11, weight: .semibold))
               .foregroundStyle(Skin.paper).frame(width: 28, height: 28)
               .background(Circle().fill(Skin.raised)).contentShape(Circle())
-          }.buttonStyle(Press()).help("Swap lead and support").accessibilityLabel("Swap lead and support")
+          }.buttonStyle(Sink()).help("Swap lead and support").accessibilityLabel("Swap lead and support")
           well("Support", \.second) { $0.colors[1] = $1 }
           well("Card", \.card) { $0.card = $1 }
         }.padding(.top, 2)
         Dial(name: "Support strength", value: $m.look.gain, range: 0...1)
       }
     }
-  }
-}
-private struct Press: ButtonStyle {
-  @State private var over = false
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.brightness(over ? 0.06 : 0).scaleEffect(configuration.isPressed ? 0.96 : 1)
-      .animation(.spring(duration: 0.22), value: configuration.isPressed).onHover { over = $0 }
   }
 }

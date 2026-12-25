@@ -5,7 +5,7 @@ import SwiftUI
   import Sparkle
 
   // Inside a class of Apple's, the plain word version means something else.
-  let upToDate: String = "Lyra \(version) is the newest version."
+  let upToDate: String = "Vega \(version) is the newest version."
   final class Updates: NSObject, SPUStandardUserDriverDelegate {
     static let shared = Updates()
     static let ready = true
@@ -56,7 +56,7 @@ import SwiftUI
       NSApp.activate()
       updater.checkForUpdates()
     }
-    // 0 only when asked, 1 look daily and ask, 2 install when Lyra quits
+    // 0 only when asked, 1 look daily and ask, 2 install when Vega quits
     var mode: Int {
       get {
         let u = updater

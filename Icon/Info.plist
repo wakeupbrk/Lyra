@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Lyra</string>
-<key>CFBundleDisplayName</key><string>Lyra</string>
-<key>CFBundleIconFile</key><string>Lyra</string>
-<key>CFBundleShortVersionString</key><string>2.7</string>
-<key>CFBundleVersion</key><string>12</string>
-<key>CFBundleExecutable</key><string>LYRA</string>
+<key>CFBundleName</key><string>Vega</string>
+<key>CFBundleDisplayName</key><string>Vega</string>
+<key>CFBundleIconFile</key><string>Vega</string>
+<key>CFBundleShortVersionString</key><string>3.0</string>
+<key>CFBundleVersion</key><string>13</string>
+<key>CFBundleExecutable</key><string>Vega</string>
 <key>CFBundleIdentifier</key><string>studio.lyra.desktop</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSApplicationCategoryType</key><string>public.app-category.music</string>

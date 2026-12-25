@@ -101,20 +101,26 @@ extension Model {
       w.close()
     }
   }
-  func power() { show(mode == 0 ? light.output ?? 1 : 0) }
-  func toggleOutput(_ n: Int) { show(mode == n ? 0 : n) }
+  func power() { show(mode == 0 ? light.output ?? 3 : 0) }
+  func toggleOutput(_ n: Int) { ask(mode == n ? 0 : n) }
+  // Someone who clicks Full screen wants to see it now, whether or not a song is playing.
+  func ask(_ n: Int) {
+    insisted = n == 2
+    show(n)
+  }
   func show(_ n: Int) {
     // Hiding the menu bar announces a screen change while this is still running. Answering that
     // with another show() used to leave a second Cinema window behind that nothing could close.
     if testing || presenting { return }
     presenting = true
     defer { presenting = false }
+    if n != 2 { insisted = false }
     if n == 0 {
       mode = 0
     } else if !EscapeKey.shared.arm() {
       mode = 0
       dismiss()
-      status = "Another app is using ⌃⌥⌘L. Free it to show lyrics."
+      status = "Another app is using ⌃⌥⌘V. Free it to show lyrics."
       return
     } else if light.output != n {
       light.output = n
@@ -122,7 +128,7 @@ extension Model {
 
     dismiss()
     if mode != n { mode = n }
-    guard n > 0, !NSScreen.screens.isEmpty, n == 3 || preview || track?.playing == true else {
+    guard n > 0, !NSScreen.screens.isEmpty, n == 3 || insisted || preview || track?.playing == true else {
       return
     }
     let s = NSScreen.screens[min(screen, NSScreen.screens.count - 1)]

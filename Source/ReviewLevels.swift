@@ -36,7 +36,7 @@ extension Model {
     // Settings from before levels existed open, and an unknown level is harmless.
     precondition(Lighting().level == nil)
     // A new installation gets Smart mix, Wild mix and a new backdrop every song. Older settings stay.
-    precondition(Look().style == 0 && Look().font == wildMix && Look().dust == 0 && Look().fluid == nil && Lighting().rotate == true && Lighting().follow == nil)
+    precondition(Look().style == 0 && Look().font == directorsCut && Look().dust == 0 && Look().fluid == nil && Lighting().rotate == true && Lighting().follow == nil)
     var chosen = Lighting(backdrop: 14)
     chosen.rotate = nil
     let older = try JSONDecoder().decode(Lighting.self, from: JSONEncoder().encode(chosen))
@@ -44,9 +44,8 @@ extension Model {
     light.level = 9
     precondition(level == .basic)
 
-    // What's new: once after an update, never on a first start, and it fits the smallest MacBook screen.
-    precondition(News.due(nil, true, "2.4") && News.due("2.3", true, "2.4") && News.due("2.3", false, "2.4"))
-    precondition(!News.due(nil, false, "2.4") && !News.due("2.4", true, "2.4"))
+    // The page about this version comes once, and it fits the smallest MacBook screen.
+    precondition(News.due(nil, "1.1") && News.due("1.0", "1.1") && !News.due("1.1", "1.1"))
     let page = shot(WhatsNew(news: News.current!))
     print("what's new", page.pixelsWide / 2, page.pixelsHigh / 2)
     precondition(page.pixelsHigh / 2 < 780)
@@ -89,6 +88,12 @@ extension Model {
     precondition(e.strain == 1)
     for k in 0..<60 * 130 { e.felt(0.001, 60, 2 + Double(k) / 60) }
     precondition(e.strain == 0)
+    // At 60 a long frame counts only when frames are late too, and the lowest step comes last.
+    for k in 0..<600 { e.felt(0.015, 60, 200 + Double(k) / 60) }
+    precondition(e.strain == 0)
+    for k in 0..<120 { e.felt(0.020, 60, 300 + Double(k) / 45) }
+    precondition(e.strain >= 1 && Engine.rung(battery: false, low: false, hot: false, weak: false, strain: 2) == 2)
+    precondition(Engine.pick(battery: false, low: false, hot: false, weak: false, strain: 2) == .balanced)
     light.power = nil
     light.gaming = true
     precondition(powerMode == .saver)
@@ -117,21 +122,26 @@ extension Model {
     var quiet = [NSBitmapImageRep]()
     for (l, v, hear, dead) in [(0, nil, false, false), (0, 0, false, false), (1, 5, true, false), (2, nil, true, true)] as [(Int, Int?, Bool, Bool)] {
       (light.level, light.visual, light.hear, deaf) = (l, v, hear, dead)
-      quiet.append(shot(VisualPicker().padding(18).frame(width: 286).background(Skin.panel)))
+      quiet.append(shot(VisualDials().padding(18).frame(width: 286).background(Skin.panel)))
     }
     (light.level, light.visual, light.hear, deaf) = (0, nil, nil, false)
     try sheet(quiet, "Visualizers.png")
+    var dials = [NSBitmapImageRep]()
+    for (l, on) in [(1, nil), (2, true)] as [(Int, Bool?)] {
+      (light.level, light.cursor) = (l, on)
+      dials.append(shot(BackdropDials().padding(18).frame(width: 286).background(Skin.panel)))
+    }
+    light.cursor = nil
+    try sheet(dials, "Dials.png")
 
-    Swatches.shared.refresh()
-    Shelf.shared.refresh()
     var rooms = [NSBitmapImageRep]()
     for l in Level.allCases {
       light.level = l.rawValue
-      rooms.append(shot(Studio(), NSSize(width: 1280, height: 810), 1.0))
+      rooms.append(shot(Studio(watching: false), NSSize(width: 1280, height: 810), 1.0))
     }
-    rooms.append(shot(Studio(), NSSize(width: 1040, height: 706), 0.4))
+    rooms.append(shot(Studio(watching: false), NSSize(width: 1040, height: 706), 0.4))
     (light.rotate, light.level) = (true, 0)
-    rooms.append(shot(Studio(), NSSize(width: 1280, height: 810), 0.4))
+    rooms.append(shot(Studio(watching: false), NSSize(width: 1280, height: 810), 0.4))
     // The Music and Look pages with a song playing, which is when the timing dial shows.
     track = Track(name: "夜の街", artist: "Test", album: "", source: "Test", time: 0, playing: true)
     lines = parse("[00:01.00]夜の街を歩いてゆく\n[00:05.00]君の声が聞こえるまで")
@@ -142,17 +152,17 @@ extension Model {
     precondition(saved.nudges == light.nudges && saved.follow == nil)
     (light.rotate, light.level) = (nil, 2)
     FontPack.shared.asking = true
-    try sheet([shot(Studio(panel: 0), NSSize(width: 1280, height: 810), 0.4)], "Offer.jpg")
+    try sheet([shot(Studio(side: .adjust, watching: false), NSSize(width: 1280, height: 810), 0.4)], "Offer.jpg")
     FontPack.shared.asking = false
     if Listener.able {
       syncAsking = true
-      try sheet([shot(Studio(panel: 3), NSSize(width: 1280, height: 810), 0.4)], "Sync.jpg")
+      try sheet([shot(Studio(side: .settings, watching: false), NSSize(width: 1280, height: 810), 0.4)], "Sync.jpg")
       answerSync(false)
       precondition(!syncAsking && !listens && light.offered == true)
       answerSync(true)
       precondition(listens && learned == nil)
     }
-    let pages = [0, 3].map { p in shot(Studio(panel: p), NSSize(width: 1280, height: 810), 0.4) }
+    let pages = Aisle.allCases.map { a in shot(Studio(aisle: a, side: .adjust, watching: false), NSSize(width: 1280, height: 810), 0.4) } + [shot(Studio(side: .settings, watching: false), NSSize(width: 1280, height: 810), 0.4)]
     try sheet(pages, "Pages.jpg")
     nudge = 0
     precondition(light.nudges == nil)

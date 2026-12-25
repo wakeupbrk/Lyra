@@ -126,7 +126,7 @@ final class FontPack: ObservableObject {
     let wanted = Self.missing()
     let before = Self.total - wanted.reduce(0) { $0 + $1.size }
     let setup = URLSessionConfiguration.ephemeral
-    setup.httpAdditionalHeaders = ["User-Agent": "Lyra"]
+    setup.httpAdditionalHeaders = ["User-Agent": "Vega"]
     setup.httpMaximumConnectionsPerHost = 3
     setup.timeoutIntervalForRequest = 30
     let session = URLSession(configuration: setup)
@@ -186,7 +186,7 @@ struct FontOffer: View {
           .environment(\.layoutDirection, .leftToRight).accessibilityHidden(true)
         Headline(plain: "Lyrics in every ", hot: "language", size: 24)
         Text(
-          "Get matching bold fonts for Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Indian languages. It's one \(FontPack.megabytes) download of free fonts from Google's collection on GitHub. Only Lyra uses them."
+          "Get matching bold fonts for Japanese, Chinese, Korean, Arabic, Hebrew, Thai and Indian languages. It's one \(FontPack.megabytes) download of free fonts from Google's collection on GitHub. Only Vega uses them."
         ).font(Skin.ui(13)).foregroundStyle(Skin.mute).lineSpacing(2.5).fixedSize(horizontal: false, vertical: true)
         if pack.loading { Meter() }
         if let p = pack.problem { Text(p).font(Skin.ui(12.5, .medium)).foregroundStyle(Skin.coral) }
@@ -200,7 +200,7 @@ struct FontOffer: View {
             Button("Not now") { pack.answer(false) }.buttonStyle(Pill()).keyboardShortcut(.cancelAction)
           }
         }.padding(.top, 2)
-        Text("Without them, Lyra uses the fonts that come with your Mac. You can change this in the Look tab, in Medium or Pro.")
+        Text("Without them, Vega uses the fonts that come with your Mac. You can change this in the Look tab, in Medium or Pro.")
           .font(Skin.ui(11.5)).foregroundStyle(Skin.mute).fixedSize(horizontal: false, vertical: true)
       }.padding(28).frame(width: 452)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Skin.panel))

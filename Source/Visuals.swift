@@ -293,32 +293,12 @@ final class Bill {
 }
 
 // ---- Settings ----
-struct VisualSwatch: View {
-  @ObservedObject var m = Model.shared
-  let v: Visual
+enum VisualSwatch {
   static let stills: [Int: NSImage] = visuals.reduce(into: [:]) { all, v in
     all[v.id] = Bundle.main.url(forResource: "Visual-" + v.file, withExtension: "jpg").flatMap { NSImage(contentsOf: $0) }
   }
-  var body: some View {
-    let on = m.visual == v.id
-    Button {
-      m.choose(visual: v.id)
-    } label: {
-      VStack(spacing: 5) {
-        ZStack {
-          Color.black
-          if let im = Self.stills[v.id] { Image(nsImage: im).resizable().aspectRatio(contentMode: .fill) }
-        }.frame(width: 78, height: 50).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-          .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(on ? Skin.coral : Skin.line, lineWidth: on ? 2 : 1))
-        Text(v.name).font(Skin.ui(10.5, on ? .semibold : .regular)).lineLimit(1)
-          .minimumScaleFactor(0.85).foregroundStyle(on ? Skin.paper : Skin.mute)
-      }.contentShape(Rectangle())
-    }.buttonStyle(.plain).help(v.note).accessibilityLabel(v.name).accessibilityAddTraits(on ? .isSelected : [])
-  }
 }
-// Basic has the two switches; the pictures to choose from come with Medium.
-struct VisualPicker: View {
+struct VisualDials: View {
   @ObservedObject var m = Model.shared
   private func note(_ s: String) -> some View {
     Text(s).font(Skin.ui(12)).foregroundStyle(Skin.mute).fixedSize(horizontal: false, vertical: true)
@@ -332,20 +312,14 @@ struct VisualPicker: View {
       toggle("Show visualizers", Binding(get: { m.visual != 0 }, set: { m.visual = $0 ? nil : 0 }))
       note("For instrumentals and songs whose lyrics can't be found. A small label says why there are no words.")
       if m.visual != 0 {
-        if m.level != .basic {
-          toggle("New one every song", Binding(get: { m.visual == nil }, set: { m.visual = $0 ? nil : visuals[0].id }))
-          LazyVGrid(columns: Array(repeating: GridItem(.fixed(78), spacing: 8), count: 3), spacing: 12) {
-            ForEach(visuals, id: \.id) { VisualSwatch(v: $0) }
-          }
-        }
         if Hearing.able {
           toggle("Follow the beat", Binding(get: { m.hears }, set: { m.hears = $0 }))
           note(
             m.hears
-              ? "Lyra listens to your music player while a visualizer is on the screen. Nothing is saved or sent."
+              ? "Vega listens to your music player while a visualizer is on the screen. Nothing is saved or sent."
               : "Without this they move calmly by themselves. Turning it on requests permission to record system audio.")
           if m.hears, m.deaf {
-            Text("Lyra hears nothing yet. Allow it under System Audio Recording Only in System Settings.")
+            Text("Vega hears nothing yet. Allow it under System Audio Recording Only in System Settings.")
               .font(Skin.ui(12, .medium)).foregroundStyle(Skin.paper).fixedSize(horizontal: false, vertical: true)
             Button("Open System Settings") { NSWorkspace.shared.open(SyncRow.settings) }.buttonStyle(Pill())
           }

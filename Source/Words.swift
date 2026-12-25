@@ -1,7 +1,7 @@
 import Foundation
 import NaturalLanguage
 
-// What Lyra knows about writing: which script a letter belongs to, where words begin in languages
+// What Vega knows about writing: which script a letter belongs to, where words begin in languages
 // that don't use spaces, and roughly how long a word takes to sing.
 enum Script: String {
   case latin, greek, cyrillic, armenian, georgian, hebrew, arabic, indic, thai, lao, khmer, myanmar,

@@ -21,7 +21,6 @@ extension Model {
   // --backdrops [a,b]   every backdrop side by side, one row per --palettes entry
   //   --at 4,30,70 plays each at several moments instead, --bare leaves the words out
   // --turn              a new backdrop for every song, and the hand-over between two
-  // --inspector         the Glow tab, drawn without a window
   // --field             cost of the light pass on its own, centre and edge light, banding
   func checkBackdrops(_ stage: Stage, _ out: URL, _ args: [String]) throws {
     let picked = option("--backdrops").flatMap { list -> [Int]? in
@@ -29,6 +28,24 @@ extension Model {
       return a.isEmpty ? nil : a
     } ?? Array(scenes.indices)
     if args.contains("--backdrops") {
+      // The mouse is over a stage, in a window that is never shown: only felt when asked for, and forgotten by Reset's nil.
+      do {
+        let at = NSEvent.mouseLocation, was = light.cursor
+        let w = NSWindow(contentRect: NSRect(x: at.x - 200, y: at.y - 200, width: 400, height: 400), styleMask: [.borderless], backing: .buffered, defer: true)
+        let s = Stage(false)
+        w.isReleasedWhenClosed = false
+        w.contentView = s
+        precondition(Lighting().cursor == nil)
+        light.cursor = nil
+        precondition(s.hand == nil, "the backdrop follows the mouse without being asked")
+        light.cursor = true
+        precondition(s.hand.map { abs($0.x - 0.5) < 0.2 && abs($0.y - 0.5) < 0.2 } == true, "turned on, it doesn't: \(String(describing: s.hand))")
+        light.cursor = false
+        precondition(s.hand == nil)
+        light.cursor = was
+        w.contentView = nil
+        print("cursor OK")
+      }
       // The swell must be free of steps, the clock must not jump with the speed dial, and an
       // unknown index or settings saved by an older version must still load.
       let rise = (0..<16000).map { swell(demoScore, Double($0) / 1000) }
@@ -91,17 +108,22 @@ extension Model {
       print("PASS backdrops", picked.count)
     }
     if args.contains("--turn") {
-      // A song keeps its backdrop, neighbours differ, and plain black is never dealt.
-      let s = Scenery()
-      var now = 0
-      var last = [Int]()
-      for i in 0..<200 {
-        now = s.deal("Artist \(i) - Song \(i)", now)
-        precondition(!scenes[now].parts.isEmpty && !last.suffix(4).contains(now))
-        last.append(now)
+      // A song keeps its direction, neighbours differ, every one gets its turn, and ballads stay gentle.
+      let s = Director()
+      var last = [String]()
+      for i in 0..<400 {
+        let d = s.deal("Artist \(i) - Song \(i)", Double(i % 11) / 10)
+        precondition(!last.suffix(3).contains(d.id))
+        last.append(d.id)
+        if i % 11 == 0 { precondition(d.heat.lowerBound < 0.4) }
+        if i % 11 == 10 { precondition(d.heat.upperBound > 0.7) }
       }
-      precondition(Set(last).count == scenes.count - 1)
-      precondition(s.deal("Artist 7 - Song 7", now) == last[7])
+      precondition(Set(last).count == directions.count)
+      precondition(s.deal("Artist 7 - Song 7", 0.7).id == last[7])
+      for d in directions {
+        precondition(d.scenes.allSatisfy { id in scenes.contains { $0.id == id } } && d.faces.allSatisfy { cutOf($0) != nil })
+        precondition(cutOf(d.pair.0) != nil && cutOf(d.pair.1) != nil && (d.verse + d.hook).allSatisfy { moves.contains($0) })
+      }
       // The hand-over runs once from start to finish and a second change waits for the first.
       let v = Scenery()
       precondition(v.shown(3, 0).1 == nil && v.shown(3, 1).1 == nil)
@@ -131,7 +153,7 @@ extension Model {
         let start = frame(0, a, nil)
         let end = frame(0, b, nil)
         var was = frame(a, b, 1e-4)
-        precondition(gap(was, start) < 0.6 && gap(frame(a, b, 0.9999), end) < 0.6)
+        precondition(gap(was, start) < 0.6 && gap(frame(a, b, 0.9999), end) < 0.6, "\(a) \(b) \(gap(was, start)) \(gap(frame(a, b, 0.9999), end)) again \(gap(frame(0, b, nil), end))")
         let whole = gap(start, end)
         for k in 1...143 {
           let next = frame(a, b, Double(k) / 144)
@@ -159,22 +181,6 @@ extension Model {
       try save(c.makeImage()!, out.appendingPathComponent("Turn.jpg"))
       stage.melt = nil
       print("PASS turn")
-    }
-    // The Glow tab as an image, with the thumbnails the picker would make.
-    if args.contains("--inspector") {
-      Swatches.shared.refresh()
-      let start = CACurrentMediaTime()
-      while Swatches.shared.stills.count < scenes.count, CACurrentMediaTime() - start < 10 {
-        RunLoop.main.run(until: Date().addingTimeInterval(0.002))
-      }
-      print("thumbnails", Swatches.shared.stills.count, "in", Int((CACurrentMediaTime() - start) * 1000), "ms")
-      MainActor.assumeIsolated {
-        let page = ImageRenderer(
-          content: Studio().glow.padding(18).frame(width: 286).background(Skin.panel)
-            .environment(\.colorScheme, .dark))
-        page.scale = 2
-        if let im = page.cgImage { try? save(im, out.appendingPathComponent("Inspector.png")) }
-      }
     }
     if args.contains("--field") {
       let w = 3456, h = 2234

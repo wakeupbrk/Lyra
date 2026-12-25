@@ -16,7 +16,7 @@ final class Caption {
   private var says: Says?
   static let pipe: MTLRenderPipelineState = {
     let d = MTLRenderPipelineDescriptor()
-    let lib = try! Stage.gpu.makeLibrary(URL: Bundle.main.url(forResource: Stage.tiles ? "Stage1" : "Stage0", withExtension: "metallib")!)
+    let lib = try! Stage.gpu.makeLibrary(URL: Bundle.main.url(forResource: "Stage", withExtension: "metallib")!)
     (d.vertexFunction, d.fragmentFunction) = (lib.makeFunction(name: "labelVertex"), lib.makeFunction(name: "labelFragment"))
     d.colorAttachments[0].pixelFormat = .bgra8Unorm
     Stage.over(d, .one)

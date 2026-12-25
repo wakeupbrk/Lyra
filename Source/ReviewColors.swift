@@ -157,6 +157,23 @@ extension Model {
       studies.append(tint.cover)
       entry(sheet, n % 2 * wide, sheet.height - (n / 2 + 1) * 141, art.0, art.1)
     }
+    // Every cover under every mood: the words' two colours on the darkest of the background.
+    do {
+      let all: [Vibe?] = [nil] + Vibe.allCases.map { $0 }, w = 190, h = 64
+      let c = CGContext(data: nil, width: w * all.count, height: h * studies.count, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+      func fill(_ k: RGB, _ r: CGRect) { c.setFillColor(CGColor(srgbRed: k.x, green: k.y, blue: k.z, alpha: 1)); c.fill(r) }
+      for (y, study) in studies.enumerated() {
+        for (x, v) in all.enumerated() {
+          let t = study.tone(0).leaning(v), o = CGPoint(x: x * w, y: (studies.count - 1 - y) * h)
+          fill(t.inks.paper, CGRect(x: o.x, y: o.y, width: CGFloat(w), height: CGFloat(h)))
+          fill(t.inks.main, CGRect(x: o.x + 8, y: o.y + 18, width: 92, height: 38))
+          fill(t.inks.second, CGRect(x: o.x + 104, y: o.y + 18, width: 78, height: 38))
+          for (k, g) in t.glow.enumerated() { fill(RGB(g), CGRect(x: o.x + 8 + CGFloat(k) * 30, y: o.y + 5, width: 28, height: 9)) }
+        }
+      }
+      try write(c.makeImage()!, "Colors-vibes.jpg")
+    }
     try write(sheet.makeImage()!, "Colors-covers.jpg")
 
     let some = [0, 1, 2, 6, 9, 14, 15, 26]

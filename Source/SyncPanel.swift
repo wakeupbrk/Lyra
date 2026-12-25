@@ -1,11 +1,11 @@
 import SwiftUI
 
-// Lyra Sync: lining up the words of a YouTube song by ear, see Listen.swift. It needs a macOS
+// Vega Sync: lining up the words of a YouTube song by ear, see Listen.swift. It needs a macOS
 // permission that sounds alarming, so the reason for it always comes before the question.
 extension Model {
-  // Once, when the Studio opens. Later it is only a switch.
+  // Once, when the window is open and a song from YouTube is on. Later it is only a switch.
   func offerSync() {
-    guard !testing, Listener.able, !listens, youtube, light.offered != true else { return }
+    guard !testing, Listener.able, !listens, youtube, light.offered != true, track?.source == "YouTube" else { return }
     syncAsking = true
   }
   func answerSync(_ yes: Bool) {
@@ -35,16 +35,16 @@ struct SyncOffer: View {
     ZStack {
       Color.black.opacity(0.62)
       VStack(alignment: .leading, spacing: 16) {
-        Headline(plain: "Lyra is best with ", hot: "Lyra Sync", size: 26)
-        Text("Lyrics for YouTube songs are often a little early or late. Lyra Sync listens to the song for a moment and moves the words to where they are sung.")
+        Headline(plain: "Vega is best with ", hot: "Vega Sync", size: 26)
+        Text("Lyrics for YouTube songs are often a little early or late. Vega Sync listens to the song for a moment and moves the words to where they are sung.")
           .font(Skin.ui(13)).foregroundStyle(Skin.mute).lineSpacing(2.5).fixedSize(horizontal: false, vertical: true)
-        row("hand.raised.fill", "macOS will ask for permission", "Turning it on requests access to record system audio. Choose Allow, or Lyra can't hear the song.")
-        row("lock.fill", "It stays on this Mac", "Lyra only listens to the browser that plays the song, and stops once the words fit. Nothing is saved or sent.")
+        row("hand.raised.fill", "macOS will ask for permission", "Turning it on requests access to record system audio. Choose Allow, or Vega can't hear the song.")
+        row("lock.fill", "It stays on this Mac", "Vega only listens to the browser that plays the song, and stops once the words fit. Nothing is saved or sent.")
         HStack(spacing: 8) {
-          Button("Turn on Lyra Sync") { m.answerSync(true) }.buttonStyle(Pill(hot: true)).keyboardShortcut(.defaultAction)
+          Button("Turn on Vega Sync") { m.answerSync(true) }.buttonStyle(Pill(hot: true)).keyboardShortcut(.defaultAction)
           Button("Not now") { m.answerSync(false) }.buttonStyle(Pill()).keyboardShortcut(.cancelAction)
         }.padding(.top, 2)
-        Text("You can change this at any time in Lyra's settings.").font(Skin.ui(11.5)).foregroundStyle(Skin.mute)
+        Text("You can change this at any time in Vega's settings.").font(Skin.ui(11.5)).foregroundStyle(Skin.mute)
       }.padding(28).frame(width: 470)
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Skin.panel))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Skin.line))
@@ -57,7 +57,9 @@ struct SyncRow: View {
   static let settings = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture")!
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Toggle("Lyra Sync", isOn: Binding(get: { m.listens }, set: { if $0 { m.syncAsking = true } else { m.listens = false } }))
+      Toggle(isOn: Binding(get: { m.listens }, set: { if $0 { m.syncAsking = true } else { m.listens = false } })) {
+        Text("Vega Sync").frame(maxWidth: .infinity, alignment: .leading)
+      }
         .toggleStyle(.switch).controlSize(.small)
       Text(
         m.listens

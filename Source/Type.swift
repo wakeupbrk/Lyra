@@ -4,51 +4,22 @@ import MetalKit
 // Letters are stored as signed distance fields, so one small atlas stays razor sharp at any size
 // and weight, outline and softness are free parameters in the shader.
 let houseFace = "Grotesk"
-// Faces that come with macOS: the exact cut, how much larger it is set to look as big as the others,
-// and the extra stroke, in em, that keeps its hairlines alive behind motion blur.
-let systemCuts: [String: (name: String, scale: Double, stroke: Double)] = [
-  "Didot": ("Didot-Bold", 1.06, 0.010),
-  "American Typewriter": ("AmericanTypewriter-Bold", 1, 0.010),
-  "SignPainter": ("SignPainter-HouseScriptSemibold", 1.16, 0.010),
-  "Phosphate": ("Phosphate-Inline", 1.04, 0),
-  "DIN Condensed": ("DINCondensed-Bold", 1.16, 0.006),
-  "Gill Sans UltraBold": ("GillSans-UltraBold", 0.94, 0),
-  "Avenir Next Heavy": ("AvenirNext-HeavyItalic", 1, 0),
-]
 // Chosen like a typeface, a mix gives every line another of its faces. Wild mix has ten that look
-// nothing like each other. Bold mix is the first one Lyra had: seven heavy faces of one kind.
+// nothing like each other. Bold mix is the first one Vega had: seven heavy faces of one kind.
 let wildMix = "Wild mix", boldMix = "Bold mix"
 let wildFaces = [
   "", "Didot", "Gill Sans UltraBold", "SignPainter", "Unbounded Black", "American Typewriter", "Anton",
   "Phosphate", "DIN Condensed", "Avenir Next Heavy",
-].filter { f in systemCuts[f].map { NSFont(name: $0.name, size: 12) != nil } ?? true }
+]
 let boldFaces = [
   "", "Archivo Black", "Outfit Black", "Unbounded Black", "Anton", "Barlow Condensed Black", "Bowlby One",
 ]
 let mixes = [wildMix: wildFaces, boldMix: boldFaces]
-let displayFamilies = wildFaces.dropFirst() + ["Archivo Black", "Outfit Black", "Barlow Condensed Black", "Bowlby One"]
-func displayFace(_ font: String, _ size: CGFloat) -> NSFont {
-  if let cut = systemCuts[font], let f = NSFont(name: cut.name, size: size * cut.scale) { return f }
-  if font.isEmpty || font == houseFace {
-    return NSFont(name: "HelveticaNeue-Bold", size: size) ?? .systemFont(ofSize: size, weight: .bold)
-  }
-  if font == "Outfit Black" || font == "Unbounded Black" {
-    let family = font == "Outfit Black" ? "Outfit" : "Unbounded"
-    if let member = NSFontManager.shared.availableMembers(ofFontFamily: family)?.first(where: {
-      ($0[1] as? String) == "Black"
-    })?.first as? String, let f = NSFont(name: member, size: size) {
-      return f
-    }
-    let d = NSFontDescriptor(fontAttributes: [
-      .family: family, .variation: [NSNumber(value: 0x7767_6874): NSNumber(value: 900)],
-    ])
-    if let face = NSFont(descriptor: d, size: size) { return face }
-  }
-  let name = font == "Barlow Condensed Black" ? "BarlowCondensed-Black" : font
-  return NSFont(name: name, size: size) ?? NSFontManager.shared.font(
-    withFamily: name, traits: [], weight: 9, size: size)
-    ?? NSFont.systemFont(ofSize: size, weight: .black)
-}
+let displayFamilies = [
+  "Flex", "Flex Italic", "Swell", "Editorial", "Editorial Italic", "Fraunces", "Fraunces Italic", "Shrikhand", "Climate",
+  "Gotisch", "Syne", "Bricolage", "Bagel", "Gasoek", "Sedgwick", "Bodoni Italic", "Playfair Italic", "Instrument Italic",
+  "League Gothic", "Anybody", "Snell", "Hoefler Italic", "Futura Condensed",
+] + wildFaces.dropFirst() + ["Archivo Black", "Outfit Black", "Barlow Condensed Black", "Bowlby One"]
 struct Letter {
   var uv: SIMD4<Float>  // x0 y0 x1 y1, y down in the atlas
   var rect: SIMD4<Float>  // x0 y0 x1 y1 in em, y up, word-centred
@@ -56,6 +27,8 @@ struct Letter {
   var own: Double  // centre of the letter itself, with its marks
   var unit: Int  // what moves together, counted in reading order
   var weight: Double  // extra stroke in em; it gives the house face its chunky, rounded look
+  var pen = 0.0, step = 0.0  // where its place in the word begins, and how wide that place is
+  var uv2 = SIMD4<Float>(), blend = Float(0)  // the next step along a moving axis, and how far towards it
 }
 struct Shaped {
   var letters = [Letter]()
@@ -94,6 +67,45 @@ final class TypeCase {
       bytesPerRow: side * 2)
     return t
   }
+  // A word on a moving axis, every letter at its own place on it. bend: 0...1 for each letter.
+  func flexed(_ text: String, _ font: String, _ language: String, _ bend: (Int) -> Double) -> Shaped {
+    func step(_ k: Int) -> Shaped { shape(text, font + "@\(k)", language) }
+    let first = step(0)
+    if first.units <= 1, first.letters.count > 1 || first.letters.first?.step == 0 { return shape(text, font, language) }
+    var out = first
+    var x = 0.0
+    var last = -1, from = 0.0
+    for i in first.letters.indices {
+      let unit = first.letters[i].unit
+      let f = clamp(bend(unit)) * Double(flexSteps - 1)
+      let k = min(flexSteps - 2, Int(f)), v = Float(f - Double(k))
+      let a = step(k), b = step(k + 1)
+      guard a.letters.count == first.letters.count, b.letters.count == first.letters.count else { return shape(text, font, language) }
+      let p = a.letters[i], q = b.letters[i]
+      let wide = p.step + (q.step - p.step) * Double(v)
+      if unit != last { (from, last) = (x, unit) }
+      let at = SIMD4<Float>(Float(from), 0, Float(from), 0)
+      let pa = SIMD4<Float>(Float(p.pen), 0, Float(p.pen), 0), pb = SIMD4<Float>(Float(q.pen), 0, Float(q.pen), 0)
+      out.letters[i].rect = (p.rect - pa) + ((q.rect - pb) - (p.rect - pa)) * v + at
+      out.letters[i].uv = p.uv
+      out.letters[i].uv2 = q.uv
+      out.letters[i].blend = v
+      x = max(x, from + wide)
+    }
+    out.width = max(0.05, x)
+    let half = Float(x / 2)
+    for i in out.letters.indices {
+      out.letters[i].rect -= SIMD4(half, 0, half, 0)
+      out.letters[i].own = Double(out.letters[i].rect.x + out.letters[i].rect.z) / 2
+      out.letters[i].x = out.letters[i].own
+    }
+    return out
+  }
+  // How wide a word is at every step of its axis; the same everywhere for a face that has none.
+  func widths(_ text: String, _ font: String, _ language: String) -> [Double] {
+    guard cutOf(font)?.flex != nil else { return [Double](repeating: shape(text, font, language).width, count: flexSteps) }
+    return (0..<flexSteps).map { shape(text, font + "@\($0)", language).width }
+  }
   func shape(_ text: String, _ font: String, _ language: String = "") -> Shaped {
     let plain = text.unicodeScalars.allSatisfy { $0.value < 0x250 }
     if version != FontPack.version { (version, words) = (FontPack.version, [:]) }
@@ -125,7 +137,7 @@ final class TypeCase {
     var out = Shaped()
     out.airy = airy(text)
     var right = 0.0
-    var items = [(uv: SIMD4<Float>, box: SIMD4<Float>, owner: Int, weight: Double)]()
+    var items = [(uv: SIMD4<Float>, box: SIMD4<Float>, owner: Int, weight: Double, pen: Double, step: Double)]()
     for run in CTLineGetGlyphRuns(line) as! [CTRun] {
       let n = CTRunGetGlyphCount(run)
       let traits = CTRunGetAttributes(run) as NSDictionary
@@ -146,7 +158,7 @@ final class TypeCase {
         let y = Float((spots[i].y - middle + up) / Self.em)
         items.append(
           (uv, box + SIMD4(x, y, x, y), owner.indices.contains(from[i]) ? owner[from[i]] : 0,
-            traits[stroke] as? Double ?? 0))
+            traits[stroke] as? Double ?? 0, spots[i].x / Self.em, steps[i].width / Self.em))
       }
     }
     // The letter sheet was replaced in the middle of this word, so its first letters are gone.
@@ -166,7 +178,7 @@ final class TypeCase {
       out.letters.append(
         Letter(
           uv: i.uv, rect: i.box - SIMD4(half, 0, half, 0), x: joined ? 0 : own, own: own,
-          unit: joined ? 0 : order[i.owner]!, weight: i.weight))
+          unit: joined ? 0 : order[i.owner]!, weight: i.weight, pen: i.pen - Double(half), step: joined ? 0 : i.step))
     }
     let edge = Float((Self.spread + 1) / Self.em)
     out.reach = Double(items.reduce(Float(0)) { max($0, $1.box.w - edge, -$1.box.y - edge) })

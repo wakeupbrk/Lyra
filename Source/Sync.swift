@@ -2,8 +2,11 @@ import AVFoundation
 import MetalKit
 import SwiftUI
 
-// Settings and imported lyrics live with the user, so the app runs from anywhere.
-let root = URL.applicationSupportDirectory.appendingPathComponent("Lyra")
+// Settings and imported lyrics live with the user, so the app runs from anywhere. Vega goes by the name Lyra had inside
+// macOS: that is what lets Lyra update into it and keeps its permissions. A build with another name stays out of these.
+let family = "studio.lyra.desktop"
+let root = URL.applicationSupportDirectory.appendingPathComponent(
+  [nil, family, "studio.lyra.vega", "studio.lyra.vegadev"].contains(Bundle.main.bundleIdentifier) ? "Vega" : "Vega Test")
 let lib: URL = {
   let u = root.appendingPathComponent("Library")
   try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
@@ -409,6 +412,22 @@ struct Playhead {
     } else {
       adopt(next, now)
     }
+  }
+}
+// The helper answers a few times a second, and a cover can be half a megabyte. It goes along with the first answers
+// about a song and then only now and then, in case it was missed; the app keeps what it has in between.
+struct Postman {
+  private var last = "", sent = 0
+  mutating func pack(_ heard: Track?) -> Track? {
+    guard var t = heard else {
+      (last, sent) = ("", 0)
+      return nil
+    }
+    let key = [t.source, t.id, t.album, t.uri ?? "", "\(t.cover?.utf8.count ?? 0)", String(t.cover?.suffix(48) ?? "")].joined(separator: "\n")
+    if key != last { (last, sent) = (key, 0) }
+    sent += 1
+    if sent > 4, sent % 20 != 0 { t.cover = nil }
+    return t
   }
 }
 private var coverID = ""

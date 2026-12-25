@@ -9,6 +9,8 @@ struct Word {
   var weight = 1.0  // how long it takes to sing, against other words
   var size = 0.9  // how large it is set, against the others: filler small, what matters large
   var held = 0.0  // 1 for a note that is held for a second or more
+  var lead = 0.0  // how much of the way to it the word before has crept already
+  var echo = false  // a backing voice, written in brackets
   var tight = false  // written against the word before it, as in Japanese
 }
 // A flat, seekable list of word cues. Every pose is a pure function of playback time.
@@ -17,6 +19,9 @@ final class Score {
   private(set) var phrases = [Range<Int>]()
   private(set) var mirrored = [Bool]()  // phrases that read right to left
   private(set) var feel = Feel.even
+  private(set) var ramp = Ramp(Velocity.auto(nil, 0.5))  // the graph words move on
+  private(set) var heard: Vibe?  // what the song sounds like by itself
+  private(set) lazy var splashes = drenched()  // choruses that throw drops on the lens
   let estimated: Bool
   let language: String
   let pace: Double  // seconds a unit of weight usually takes in this song
@@ -25,8 +30,9 @@ final class Score {
   // Commas and full stops steer the timing but only add noise at this size.
   private static let quiet = CharacterSet.whitespaces.union(
     CharacterSet(charactersIn: ",.;:—–،؛۔।॥、。，．；：・…‥「」『』《》〈〉【】♪♫♬"))
+  private static let brackets = CharacterSet(charactersIn: "()（）[]")
   private static let stops = Set(",.!?;،؛؟۔।॥、。，．！？；…")
-  init(_ lines: [Line], follow: Bool = true) {
+  init(_ lines: [Line], follow: Bool = true, vibe: Vibe? = nil, curve: Curve? = nil, title: String = "", artist: String = "") {
     estimated = lines.contains { $0.times.isEmpty && !$0.words.isEmpty }
     let language = tongue(lines.map(\.text).joined(separator: "\n"))
     self.language = language
@@ -36,12 +42,16 @@ final class Score {
     for (n, raw) in lines.enumerated() {
       let next = n + 1 < lines.count ? lines[n + 1].t : raw.t + 6
       let line = Self.timed(raw, weights[n], until: next, pace: pace)
-      var pack = [Word]()
+      var pack = [Word](), aside = false
       for (k, (word, time)) in zip(line.words, line.times).enumerated() {
-        let clean = word.trimmingCharacters(in: Self.quiet)
-        if clean.contains(where: { $0.isLetter || $0.isNumber }) {
+        // Backing vocals stand in brackets. The brackets go, and those words sit back a little.
+        if word.contains(where: { "(（[".contains($0) }) { aside = true }
+        let echo = aside
+        if word.contains(where: { ")）]".contains($0) }) { aside = false }
+        let clean = word.trimmingCharacters(in: Self.quiet.union(Self.brackets)).filter { !"()（）[]".contains($0) }
+        if clean.contains(where: { $0.isLetter || $0.isNumber || $0 == "✦" }) {
           let tight = line.tight.indices.contains(k) && line.tight[k]
-          pack.append(Word(text: clean, time: time, weight: weights[n][k], tight: tight && !pack.isEmpty))
+          pack.append(Word(text: clean, time: time, weight: weights[n][k], echo: echo, tight: tight && !pack.isEmpty))
         }
       }
       // Long lines become short phrases that can be set large. Full-width letters fill a line
@@ -54,7 +64,7 @@ final class Score {
         let left = pack.count - from
         var take = left <= 6 ? left : left <= 10 ? (left + 1) / 2 : 5
         if let stop = line.words.count == pack.count ? pack[from..<from + take].indices.dropLast().last(where: {
-          Self.stops.contains(line.words[$0].last ?? " ")
+          Self.stops.contains(line.words[$0].last ?? " ") || pack[$0].echo != pack[$0 + 1].echo
         }) : nil, stop - from >= 1, left > 6 || letters > 11 { take = stop - from + 1 }
         var room = 0.0
         for k in from..<from + take where sizes[k] > 0 {
@@ -87,14 +97,11 @@ final class Score {
     }
     mirrored = phrases.map { r in rightToLeft(words[r].map(\.text).joined()) }
     if follow { feel = Feel(words, phrases, drive: Feel.drive(rate), language: language) }
+    heard = Sentiment.judge(words.map(\.text), drive: Feel.drive(rate), title: title, artist: artist)
+    feel.tune(vibe ?? (follow ? heard : nil))
     // Words glide in a ballad and snap in a rap.
     for i in words.indices {
-      let before = i > 0 ? words[i].time - words[i - 1].time : 1
       let after = i + 1 < words.count ? words[i + 1].time - words[i].time : 1
-      let longest = Feel.pick(feel.heat(words[i].phrase), 0.30, 0.17, 0.13)
-      let length = min(longest, max(0.03, 0.72 * min(before, after)))
-      words[i].length = length
-      words[i].start = words[i].time - length * 0.62
       let text = words[i].text
       let held = clamp((after - 0.28) / 0.7)
       let last = i + 1 == words.count || words[i + 1].phrase != words[i].phrase
@@ -102,9 +109,32 @@ final class Score {
       words[i].stress =
         quietWords.contains(text.lowercased().trimmingCharacters(in: .punctuationCharacters))
         ? 0.45 * held : clamp(0.42 + 0.035 * Double(size) + 0.35 * held + (last ? 0.12 : 0))
+      if words[i].echo { words[i].stress *= 0.5 }
       words[i].held = clamp((after - 0.40) / 0.9)
     }
     measure()
+    retime(curve)
+  }
+  // When every move starts and how long it takes. A curve chosen by hand can be changed while it plays.
+  func retime(_ curve: Curve?) {
+    ramp = Ramp(curve ?? Velocity.auto(feel.vibe, feel.drive))
+    let share = feel.slack > 1.2 ? 0.88 : 0.78
+    for i in words.indices {
+      let before = i > 0 ? words[i].time - words[i - 1].time : 1
+      let after = i + 1 < words.count ? words[i + 1].time - words[i].time : 1
+      let longest = Feel.pick(feel.heat(words[i].phrase), 0.30, 0.17, 0.13) * feel.slack * ramp.stretch
+      let length = min(longest, max(0.03, share * min(before, after)))
+      words[i].length = length
+      words[i].start = words[i].time - length * ramp.anchor
+      // Nothing creeps towards silence, and a word that is gone at once has no time to hang.
+      let sung = i > 0 && !words[i].text.isEmpty && !words[i - 1].text.isEmpty
+      words[i].lead = sung ? ramp.curve.hang * smooth((before - 0.16) / 0.5) : 0
+    }
+  }
+  // The creep of a held word: next to nothing, then more and more.
+  static func creep(_ u: Double) -> Double {
+    let v = clamp(u), a = pow(v, 2.6), b = pow(1 - v, 1.6)
+    return a / (a + b)
   }
   // Sizes follow the stress of a word. Said again right away it grows a little each time. In fast
   // passages the sizes stay close together, or the eye would be thrown about several times a second.
@@ -168,6 +198,34 @@ final class Score {
     let n = words[i].phrase
     return feel.light(n, t - words[phrases[n].lowerBound].start)
   }
+  // The wave a chorus opens with: how long ago, and how strong. See backdropFragment.
+  func surge(_ t: Double) -> (Double, Double) {
+    let i = index(t)
+    guard i >= 0 else { return (0, 0) }
+    // It is over long before the line after the next.
+    for n in stride(from: words[i].phrase, through: max(0, words[i].phrase - 2), by: -1) where opens(n) {
+      let age = t - words[phrases[n].lowerBound].time + 0.04
+      if age > 0, age < 1.7 {
+        let force = [Vibe.sad: 0.45, .calm: 0.40, .happy: 0.85, .hyped: 1.25, .dark: 1.0][feel.vibe ?? .happy]!
+        return (age, force * lerp(0.7, 1.1, feel.heat(n)))
+      }
+    }
+    return (0, 0)
+  }
+  // Whether phrase n is where a chorus begins.
+  func opens(_ n: Int) -> Bool {
+    guard feel.hook.indices.contains(n), feel.hook[n], !words[phrases[n].lowerBound].text.isEmpty else { return false }
+    return n == 0 || !feel.hook[n - 1]
+  }
+  // The choruses that splash: the first line of each, and then nothing for a while, so that it stays an event.
+  func drenched() -> [Int] {
+    var out = [Int](), last = -Double.infinity
+    for n in phrases.indices where opens(n) {
+      let at = words[phrases[n].lowerBound].time
+      if at - last >= 25 { out.append(n); last = at }
+    }
+    return out
+  }
   func index(_ t: Double) -> Int {
     var lo = 0
     var hi = words.count
@@ -181,7 +239,14 @@ final class Score {
   func position(_ t: Double) -> Double {
     let i = index(t)
     guard i >= 0 else { return -1 }
-    return Double(i - 1) + snap((t - words[i].start) / words[i].length)
+    let w = words[i], x = (t - w.start) / w.length
+    func crept(_ k: Int) -> Double {
+      guard words[k].lead > 0 else { return 0 }
+      let from = words[k - 1].start + words[k - 1].length, to = words[k].start + words[k].length
+      return words[k].lead * Self.creep((t - from) / max(0.01, to - from))
+    }
+    if x >= 1 { return Double(i) + (i + 1 < words.count ? crept(i + 1) : 0) }
+    return Double(i - 1) + crept(i) + (1 - w.lead) * ramp.curve.value(x)
   }
 }
 func clamp(_ x: Double, _ a: Double = 0, _ b: Double = 1) -> Double { min(b, max(a, x)) }
@@ -196,6 +261,7 @@ func snap(_ x: Double) -> Double {
   let b = pow(1 - v, 2.9)
   return a / (a + b)
 }
+func bell(_ x: Double) -> Double { exp(-x * x) }
 func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { a + (b - a) * t }
 func dice(_ n: Int, _ salt: Int = 0) -> Double {
   let v = sin(Double(n) * 127.1 + Double(salt) * 311.7) * 43758.5453

@@ -10,18 +10,18 @@ struct News: Decodable {
     var items: [Item]
   }
   var version, title: String
+  var note: String?  // one line beside the version
   var groups: [Group]
 
   static let current: News? = Bundle.main.url(forResource: "News", withExtension: "json")
     .flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(News.self, from: $0) }
     .flatMap { $0.version == running ? $0 : nil }
   private static let key = "seenVersion"
-  // Shown once after an update. Somebody opening Lyra for the first time has nothing to catch up on.
-  static func due(_ seen: String?, _ used: Bool, _ now: String) -> Bool { seen.map { $0 != now } ?? used }
+  // Shown once for every version, the very first one included: that page says what Vega is.
+  static func due(_ seen: String?, _ now: String) -> Bool { seen != now }
   private(set) static var waiting = false
   static func arrive() {
-    let used = FileManager.default.fileExists(atPath: root.appendingPathComponent("Look.json").path)
-    waiting = current != nil && due(UserDefaults.standard.string(forKey: key), used, running)
+    waiting = current != nil && due(UserDefaults.standard.string(forKey: key), running)
     if !waiting { read() }
   }
   static func read() {
@@ -32,37 +32,35 @@ struct News: Decodable {
 struct WhatsNew: View {
   let news: News
   var close: () -> Void = {}
+  static let size = CGSize(width: 780, height: 770)
   private func row(_ i: News.Item) -> some View {
-    HStack(alignment: .top, spacing: 14) {
-      Image(systemName: i.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Skin.coral)
-        .frame(width: 34, height: 34)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.07)))
-        .accessibilityHidden(true)
+    HStack(alignment: .top, spacing: 12) {
+      Image(systemName: i.icon).font(.system(size: 14, weight: .semibold)).foregroundStyle(Skin.paper)
+        .frame(width: 34, height: 34).background(Circle().fill(Color.white.opacity(0.10))).accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         Text(i.name).font(Skin.ui(13.5, .semibold)).foregroundStyle(Skin.paper)
-        Text(i.text).font(Skin.ui(12.5)).foregroundStyle(Skin.mute).lineSpacing(1.5)
+        Text(i.text).font(Skin.ui(12)).foregroundStyle(Skin.paper.opacity(0.68)).lineSpacing(1.5)
           .fixedSize(horizontal: false, vertical: true)
       }
       Spacer(minLength: 0)
     }.accessibilityElement(children: .combine)
   }
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text("What's new in Lyra \(news.version)").font(Skin.ui(12.5, .medium)).foregroundStyle(Skin.mute)
-      Headline(plain: news.title.split(separator: " ").dropLast().joined(separator: " ") + " ",
-        hot: String(news.title.split(separator: " ").last ?? ""), size: 32).padding(.top, 5)
-      ForEach(news.groups, id: \.name) { g in
-        Text(g.name).font(Skin.ui(12.5, .semibold)).foregroundStyle(Skin.paper).padding(.top, 20)
-          .padding(.bottom, 11).accessibilityAddTraits(.isHeader)
-        VStack(alignment: .leading, spacing: 12) { ForEach(g.items, id: \.name) { row($0) } }
-      }
-      HStack {
-        Link("All versions", destination: URL(string: "https://github.com/wakeupbrk/Lyra/releases")!)
-          .font(Skin.ui(12.5, .medium)).foregroundStyle(Skin.mute)
-        Spacer()
-        Button("Continue", action: close).buttonStyle(Pill(hot: true)).keyboardShortcut(.defaultAction)
-      }.padding(.top, 20)
-    }.padding(.horizontal, 30).padding(.top, 38).padding(.bottom, 22).frame(width: 500)
-      .background(Skin.panel).environment(\.colorScheme, .dark)
+    ZStack(alignment: .bottom) {
+      // The title sings itself.
+      Playing(show: .meet).accessibilityElement().accessibilityLabel(news.title).accessibilityAddTraits(.isHeader)
+      VStack(alignment: .leading, spacing: 18) {
+        ForEach(news.groups, id: \.name) { g in
+          LazyVGrid(columns: [GridItem(.flexible(), spacing: 26, alignment: .top), GridItem(.flexible(), alignment: .top)], alignment: .leading, spacing: 15) {
+            ForEach(g.items, id: \.name) { row($0) }
+          }
+        }
+        HStack {
+          Text(["Vega \(news.version)", news.note].compactMap { $0 }.joined(separator: "  ·  ")).font(Skin.ui(12, .medium)).foregroundStyle(Skin.paper.opacity(0.55))
+          Spacer()
+          Button("Continue", action: close).buttonStyle(Pill(hot: true)).keyboardShortcut(.defaultAction)
+        }
+      }.padding(22).glass(26, 0.45).padding(14)
+    }.frame(width: Self.size.width, height: Self.size.height).environment(\.colorScheme, .dark)
   }
 }

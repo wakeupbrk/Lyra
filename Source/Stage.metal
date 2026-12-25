@@ -402,6 +402,8 @@ float3 strands(Scene s){
  float3 c=tone*fibre*body*(.16+1.15*sheen)*1.25+s.ice*hair*hair*fine*sheen*sheen*body*.75;
  return c*around(s,.15,1.10,.34);
 }
+#include "Scenes.metal"
+#include "Water.metal"
 float3 light(float2 st,float t,constant float4 *u){
  int mode=int(u[6].z);
  if(mode==17) return 0;
@@ -431,6 +433,12 @@ float3 light(float2 st,float t,constant float4 *u){
  case 19:c=oil(s);break;
  case 20:c=strands(s);break;
  case 21:c=galaxy(s);break;
+ case 33:c=drizzle(s);break;
+ case 34:c=veil(s);break;
+ case 35:c=dew(s);break;
+ case 36:c=gloss(s);break;
+ case 37:c=plasma(s);break;
+ case 39:c=onyx(s);break;
  }
  c=max(mix(float3(dot(c,float3(.22,.68,.1))),c,u[4].y),0.);
  c*=u[4].z*(1.+.12*u[5].x+.70*s.beat);
@@ -477,8 +485,33 @@ float3 develop(texture2d<float> field,float2 uv,float2 at,float across,constant 
 }
 // Plus coarse film grain that lives in the lit areas. While one backdrop gives way to another,
 // field and u hold the new one, gone and w the old one, and u[6].y runs from 0 to 1.
-fragment Paper backdropFragment(Screen v [[stage_in]],texture2d<float> field [[texture(0)]],texture2d<float> gone [[texture(1)]],constant float4 *u [[buffer(0)]],constant float4 *w [[buffer(1)]]){
+fragment Paper backdropFragment(Screen v [[stage_in]],texture2d<float> field [[texture(0)]],texture2d<float> gone [[texture(1)]],texture2d<float> close [[texture(2)]],texture2d<float> wide [[texture(3)]],constant float4 *u [[buffer(0)]],constant float4 *w [[buffer(1)]],constant float4 *thrown [[buffer(2)]],texture2d<float> water [[texture(4)]],constant float4 &wet [[buffer(3)]]){
+ constexpr sampler s(filter::linear,address::clamp_to_edge);
  float across=length(float2(dfdx(v.uv.x),dfdy(v.uv.x)));
+ // The words stir the picture, see Water.metal. It bends, the crests gather light and the slopes shine.
+ float4 wave=0.;
+ if(wet.x>0.){
+  wave=waveAt(water,v.uv,wet.x);
+  v.uv-=wave.xy*float2(1./u[6].w,1.)*1.1;
+ }
+ // What the words do to the picture behind them: x shade, y light, z how far it bends, w lift.
+ float4 k=thrown[0],shade=0,glow=0;
+ if(k.x+k.y+k.z>0.){
+  shade=close.sample(s,v.uv+float2(0,-.006));glow=wide.sample(s,v.uv);
+  if(k.z>0.){float2 e=float2(.010,.010*u[6].w);
+   v.uv+=k.z*float2(wide.sample(s,v.uv+float2(e.x,0)).a-wide.sample(s,v.uv-float2(e.x,0)).a,wide.sample(s,v.uv+float2(0,e.y)).a-wide.sample(s,v.uv-float2(0,e.y)).a);}
+ }
+ // A chorus sends a wave through the picture: a ring that bends what is behind it and carries light.
+ float crest=0.;
+ if(u[7].x>0.){
+  float2 p=float2((v.uv.x-.5)*u[6].w,v.uv.y-.5);
+  float r=length(p),age=u[7].x,front=1.25*(1.-exp(-age*1.35)),wide2=.055+.11*age;
+  float b=(r-front)/wide2,push=exp(-b*b),fall=u[9].y*smoothstep(0.,.05,age)*(1.-smoothstep(.75,1.7,age));
+  float2 way=p/max(r,1e-3);
+  v.uv+=way*float2(1./u[6].w,1.)*(-b*push)*.095*fall;
+  // The front is lit on the side that faces the lamp.
+  crest=fall*(push*(.55+.35*way.x*-.6+.45*-way.y)+.30*exp(-age*5.));
+ }
  float3 c=develop(field,v.uv,v.position.xy,across,u);
  if(u[6].y>0.){
  // The new light seeps in like ink, in places first, instead of fading flat.
@@ -488,6 +521,13 @@ fragment Paper backdropFragment(Screen v [[stage_in]],texture2d<float> field [[t
  float n=sin(b.x*4.3+1.1)*sin(b.y*5.1+2.3)+.45*sin(b.x*9.7-b.y*7.9);
  float early=.5*smoothstep(-1.1,1.1,n);
  c=mix(develop(gone,v.uv,v.position.xy,across,w),c,smoothstep(early,early+.5,u[6].y));
+ }
+ if(wet.x>0.) c=rippled(c,wave,mix(u[2].rgb,u[3].rgb,.5));
+ if(crest>0.) c=c*(1.+2.1*crest)+mix(u[2].rgb,u[3].rgb,.5)*crest*.10;
+ if(k.x+k.y>0.){
+  c*=1.-k.x*saturate(max(shade.a*.95,glow.a*.75));
+  c=c*(1.+glow.rgb*k.y*5.)+glow.rgb*k.y*.42+shade.rgb*k.y*.10;
+  c/=1.+.35*max(max(max(c.r,c.g),c.b)-.7,0.);
  }
  float2 cell=floor(v.position.xy/max(1.,u[7].z));
  float seed=floor(u[7].w);
@@ -513,15 +553,39 @@ struct Glyph {
  float4 more;    // depth, pivot radius, clip low, clip high
  float4 misc;    // layer, globe tilt, taper, seed
  float4 cam;     // pan x y, zoom, roll
+ float4 uv2;     // the next step of a moving axis
+ float4 life;    // how far towards it, how much is still missing (ink that has not soaked in), seed, heat
+ float4 body;    // how hard it is blown up
+ float4 fly;     // when it breaks up: what it turns around, and how far it has got
+ float4 whirl;   // turn, width, height, size of the pieces; all 0 while it is whole
+ float4 shard;   // which piece, how closed the crack still is, how round it is
 };
-struct Ink {float4 position [[position]];float2 uv;float2 em;float4 color;float4 fx;float2 clip;float2 card [[flat]];float layer [[flat]];};
+struct Ink {float4 position [[position]];float2 uv;float2 uv2;float2 em;float4 color;float4 fx;float2 clip;float2 card [[flat]];float layer [[flat]];float4 life [[flat]];float size [[flat]];float depth;float pump [[flat]];float4 piece [[flat]];float round [[flat]];float2 grain [[flat]];};
 constant int GX=8,GY=6;
+// The points a breaking letter falls apart around, the same as in Break.swift.
+float2 seat(int2 i,float size){
+ uint h=(uint(i.x+512)*374761393u+uint(i.y+512)*668265263u)^0x5bd1e995u;
+ h=(h^(h>>13))*1274126177u;h^=h>>16;
+ return (float2(i)+.5+(float2(h&0xFFFFu,h>>16)/65535.-.5)*.74)*size;
+}
 vertex Ink glyphVertex(uint i [[vertex_id]],uint n [[instance_id]],constant Glyph *glyphs [[buffer(0)]],constant float4 *view [[buffer(1)]]){
  Glyph g=glyphs[n];
- // Two triangles per cell. The grid lets letters bend.
- uint cell=i/6,corner=i%6;
- float2 o=float2(corner==1||corner==3||corner==4,corner==2||corner==4||corner==5);
- float2 q=(float2(cell%GX,cell/GX)+o)/float2(GX,GY);
+ // The grid lets letters bend. i counts its points, see Mesh in Parcels.swift.
+ float2 q=float2(i%(GX+1),i/(GX+1))/float2(GX,GY);
+ // Around every letter lies room for soft edges. A sharp one needs little of it, which saves the most work.
+ if(view[1].z>0.&&g.fx.w<.5&&g.fx.y<.0005&&g.fx.z<=0.&&g.life.y<=0.&&g.warp.x<=0.){
+  float2 cut=min(float2(.45),.092/max(g.rect.zw-g.rect.xy,1e-3));q=mix(cut,1.-cut,q);
+ }
+ if(g.whirl.w>0.){
+  // Only the part of the letter this piece can be in.
+  float2 c=seat(int2(g.shard.xy),g.whirl.w),r=1.15*g.whirl.w+.07,a=saturate((c-r-g.rect.xy)/(g.rect.zw-g.rect.xy)),b=saturate((c+r-g.rect.xy)/(g.rect.zw-g.rect.xy));
+  q=mix(a,b,q);
+ }
+ else if(g.whirl.w<0.){
+  // Only the slice.
+  float h=-g.whirl.w,a=g.shard.x*h-g.shard.y*g.rect.x,b=g.shard.x*h-g.shard.y*g.rect.z,tall=g.rect.w-g.rect.y;
+  q.y=mix(saturate((min(a,b)-.02-g.rect.y)/tall),saturate((max(a,b)+h+.02-g.rect.y)/tall),q.y);
+ }
  float2 p=mix(g.rect.xy,g.rect.zw,q),mid=(g.rect.xy+g.rect.zw)*.5;
  float2 em=p;
  p=turn((p-mid)*g.move.w,g.move.z)+mid+g.move.xy;
@@ -536,7 +600,7 @@ vertex Ink glyphVertex(uint i [[vertex_id]],uint n [[instance_id]],constant Glyp
  P.yz=float2(c*P.y+s*P.z,-s*P.y+c*P.z);
  c=cos(g.turn.y);s=sin(g.turn.y);
  P.xz=float2(c*P.x+s*P.z,-s*P.x+c*P.z);
- P.z-=g.more.y;
+ P.z-=g.more.y;P.z+=g.misc.w;
  if(g.warp.x>0.){
   // Wrap the word around a sphere seen from slightly above.
   float k=g.warp.x,lon=(P.x+g.word.x)*k,lat=clamp((P.y+g.word.y)*k,-1.5,1.5);
@@ -547,52 +611,353 @@ vertex Ink glyphVertex(uint i [[vertex_id]],uint n [[instance_id]],constant Glyp
  }else P.xy+=g.word.xy;
  float w=max(.04,1.-P.z*.42);
  P.xy=turn(P.xy,g.cam.w)*g.cam.z+g.cam.xy*w;
+ if(g.whirl.y!=0.) P.xy=g.fly.xy+turn((P.xy-g.fly.xy)*g.whirl.yz,g.whirl.x)+g.fly.zw;
  float2 at=P.xy*view[0].z+view[0].xy*w;
  Ink v;
  v.position=float4(at.x/view[0].w,at.y,0,w);
  v.uv=mix(g.uv.xy,g.uv.zw,q);
+ v.uv2=mix(g.uv2.xy,g.uv2.zw,q);v.life=g.life;v.size=g.word.w*g.move.w*g.cam.z*view[0].z;v.depth=P.z;v.pump=g.body.x;
+ v.piece=float4(g.shard.xyz,g.whirl.w);v.round=g.shard.w;v.grain=(g.uv.zw-g.uv.xy)/max(g.rect.zw-g.rect.xy,1e-4);
+ if(g.whirl.y!=0.) v.size*=sqrt(abs(g.whirl.y*g.whirl.z));
  v.em=em;v.color=g.ink;v.fx=g.fx;v.clip=g.more.zw;v.layer=g.misc.x;
  v.card=(g.rect.zw-g.rect.xy)*.5;
  return v;
 }
-struct Plates {half4 back [[color(1)]];half4 front [[color(2)]];};
-fragment Plates glyphFragment(Ink v [[stage_in]],texture2d<float> atlas [[texture(0)]]){
- constexpr sampler s(filter::linear,mip_filter::linear,address::clamp_to_edge);
+// Colour and coverage of the letters behind and in front, then which way they face and how deep
+// inside we are. Samples of a moving letter add up; the light is worked out once, at the end.
+struct Plates {half4 back [[color(1)]];half4 front [[color(2)]];half4 below [[color(3)]];half4 above [[color(4)]];};
+constexpr sampler inkwell(filter::linear,mip_filter::linear,address::clamp_to_edge);
+// Distance to the outline in em, positive inside. A letter between two steps of its axis is blended.
+float outline(texture2d<float> atlas,Ink v){
+ float d=atlas.sample(inkwell,v.uv).r;
+ if(v.life.x>0.) d=mix(d,atlas.sample(inkwell,v.uv2).r,v.life.x);
+ return (d-.5)*.25;
+}
+float plump(texture2d<float> atlas,Ink v,float2 o,float lod){
+ float d=atlas.sample(inkwell,v.uv+o,level(lod)).r;
+ if(v.life.x>0.) d=mix(d,atlas.sample(inkwell,v.uv2+o,level(lod)).r,v.life.x);
+ return (d-.5)*.25;
+}
+// ---- Materials ----
+struct Finish {
+ float4 kind;    // this material, the one it replaces, how far along, time
+ float4 room;    // aspect, whether there is a picture behind, hit, bass
+ float4 tone[4]; // the light's colours
+};
+struct Surface {
+ float3 n;       // which way it faces, y up
+ float d;        // how deep inside the letter, in em
+ float2 at;      // place on the screen, 0...1
+ float2 em;      // the same in even units, y up
+ float3 ink;     // the colour it was given
+};
+// What a mirror sees in this room: soft boxes above, a dark horizon, colour from the floor.
+float3 studio(float3 r,float3 ink,constant Finish &f){
+ float t=f.kind.w,y=r.y+.10*sin(r.x*3.+t*.35);
+ float3 deep=pigment(f.tone[2].rgb,1.5)*.55;
+ float3 c=mix(ink*.10+deep*.10,ink*.62,smoothstep(-.95,-.12,y)*(1.-smoothstep(-.12,.04,y)));
+ c+=ink*1.05*smoothstep(.02,.30,y)*(1.-.45*smoothstep(.45,.95,y));
+ c+=mix(ink,float3(1),.82)*1.25*(smoothstep(.34,.44,y)-smoothstep(.62,.80,y))*(.55+.45*smoothstep(-.5,.5,sin(r.x*2.6+t*.5)));
+ c+=mix(ink,float3(1),.6)*.65*bell((r.x-.72)/.10)*smoothstep(-.6,.2,y);
+ return c;
+}
+// Interference colours of a thin film.
+float3 film(float x){return .5+.5*cos(6.2832*(x+float3(0.,.33,.67)));}
+// The picture behind the letters. While one gives way to another, so does its reflection.
+float3 mirror(texture2d<float> behind,texture2d<float> gone,float2 uv,constant Finish &f){
+ constexpr sampler m(filter::linear,address::mirrored_repeat);
+ float3 c=behind.sample(m,uv).rgb;
+ return f.tone[0].w<1.?mix(gone.sample(m,uv).rgb,c,smoothstep(.15,.85,f.tone[0].w)):c;
+}
+float4 material(int kind,Surface s,texture2d<float> behind,texture2d<float> gone,constant Finish &f){
+ float t=f.kind.w;float3 n=s.n;float2 flip=float2(1.,-1.);
+ float face=saturate(n.z),rim=1.-face;
+ bool paper=f.room.y>.5;
+ float3 r=reflect(float3(0,0,-1.),n);
+ switch(kind){
+ case 1:{ // Satin: a clean face lit from above, with a fine bright edge where the light catches it
+  float up=n.y,edge=1.-smoothstep(.0,.030,s.d);
+  float3 c=s.ink*(1.03+.10*s.em.y);
+  c*=1.-.34*smoothstep(.1,.9,-up)*edge-.16*smoothstep(.15,.8,abs(n.x))*edge;
+  c+=mix(s.ink,float3(1),.72)*smoothstep(.20,.85,up)*bell((s.d-.013)/.013)*.62;
+  c+=mix(s.ink,float3(1),.5)*smoothstep(.55,1.,up)*smoothstep(.06,.0,s.d)*.10;
+  return float4(max(c,0.),1);}
+ case 2:{ // Chrome
+  // A flat front would only see one spot of the room: the horizon runs through the word, gently bent.
+  float3 R=r;R.y+=(.62*s.em.y+.17+.07*swirl(s.em*1.6+t*.10))*smoothstep(.55,1.,face);
+  float3 c=studio(R,mix(s.ink,float3(dot(s.ink,float3(.33))+.25),.28),f);
+  if(paper) c+=mirror(behind,gone,s.at+n.xy*flip*.42,f).rgb*(.55+1.6*rim);
+  c+=float3(1)*pow(saturate(dot(n,normalize(float3(-.42,.62,.66)))),90.)*1.6;
+  return float4(c/(1.+.18*max(max(c.r,c.g),c.b)),1);}
+ case 3:{ // Glass: bends what is behind it, every colour a little differently
+  float2 o=n.xy*flip;float3 c=0;
+  float bend=.10+.16*rim;
+  if(paper) c=float3(mirror(behind,gone,s.at-o*bend*.86,f).r,mirror(behind,gone,s.at-o*bend,f).g,mirror(behind,gone,s.at-o*bend*1.16,f).b)*1.7;
+  float up=saturate(.5+.5*n.y),low=saturate(.5-.5*n.y);
+  c=mix(c*.9+c*s.ink*.5,s.ink,.36+.10*s.em.y)+s.ink*.26*(.6+.8*up);
+  c+=mix(s.ink,float3(1),.55)*(pow(rim,1.6)*(.25+1.5*up*up)+pow(rim,2.4)*low*.9);
+  c+=float3(1)*pow(saturate(dot(n,normalize(float3(-.36,.60,.70)))),60.)*1.3;
+  c+=mix(s.ink,float3(1),.3)*bell((s.d-.012)/.009)*.35;
+  return float4(c,1);}
+ case 4:{ // Light: overexposed in the middle, its colour at the edge
+  float hot=smoothstep(.0,.055,s.d);
+  float3 c=mix(s.ink*1.25,mix(s.ink,float3(1),.86)*1.25,hot*.92);
+  return float4(c,1);}
+ case 5:{ // Ink: colours running into each other inside the letter
+  float2 q=float2((s.at.x-.5)*f.room.x,s.at.y-.5)*2.3;
+  float2 a=float2(swirl(q*1.1+float2(.11*t,.05*t)),swirl(q*1.1+float2(-.07*t,.10*t)+31.));
+  float2 b=float2(swirl(q*1.7+a*2.4+7.),swirl(q*1.7+a*2.4+53.));
+  float v=saturate(.5+1.1*b.x+.5*a.y),w=saturate(.5+1.2*b.y);
+  float3 A=pigment(f.tone[1].rgb,1.2),B=pigment(f.tone[2].rgb,1.2),C=pigment(f.tone[3].rgb,1.1);
+  float3 c=mix(mix(A,B,smoothstep(.25,.75,v)),C,smoothstep(.45,.95,w)*.75);
+  c=mix(c,s.ink,.34+.30*smoothstep(.4,.8,1.-v));
+  float vein=pow(saturate(1.-abs(b.x-.6*a.y)*4.5),4.);
+  c+=mix(s.ink,float3(1),.5)*vein*.32;
+  c*=.82+.30*smoothstep(.0,.05,s.d);
+  c+=float3(1)*pow(saturate(dot(n,normalize(float3(-.4,.7,.55)))),40.)*.45;
+  return float4(max(c,s.ink*.30),1);}
+ case 6:{ // Pearl: a pale shell with a breath of every colour in it
+  // The colours run in slow, soft bands, several to a letter.
+  float x=n.x*.30-n.y*.42+s.at.x*.95+s.at.y*.70+t*.055+.42*swirl(s.em*2.3+float2(t*.05,-t*.07));
+  float3 w=film(x);w=mix(float3(dot(w,float3(.33))),w,.82);
+  float3 body=mix(s.ink,float3(1.,.985,.97),.80);
+  float up=saturate(.5+.5*n.y);
+  float3 c=body*(.80+.42*up*up)*mix(float3(1),.60+.62*w,.86);
+  float y=r.y+.08*sin(r.x*3.+t*.3);
+  c+=body*.50*(smoothstep(.30,.42,y)-smoothstep(.60,.80,y))+w*.60*pow(rim,1.6);
+  c*=1.-.45*(smoothstep(-.55,-.15,y)-smoothstep(-.10,.10,y))*smoothstep(.15,.6,rim);
+  float shine=saturate(dot(n,normalize(float3(-.38,.66,.64))));
+  c+=float3(1)*pow(shine,80.);
+  return float4(c/(1.+.16*max(max(c.r,c.g),c.b)),1);}
+ case 7:{ // Molten: glowing inside, crusted where it cools at the edge
+  float2 q=s.em+float2(0,-t*.035);
+  float crust=.5+.9*swirl(q*3.4+.5*swirl(q*2.1+t*.1))+.35*swirl(q*9.-t*.10);
+  float crack=pow(saturate(1.-abs(swirl(q*4.6+3.+t*.05))*3.6),5.);
+  float hot=smoothstep(-.005,.070,s.d)*.62+.50*(crust-.5)+.30*crack+.08+.10;
+  float3 c=mix(s.ink*.30,s.ink*1.10,smoothstep(.05,.45,hot));
+  c=mix(c,mix(s.ink,float3(1.,.90,.62),.66)*1.30,smoothstep(.45,.95,hot));
+  c=mix(c,float3(1.,.97,.86)*1.25,smoothstep(.92,1.35,hot));
+  return float4(c,1);}
+ }
+ return float4(s.ink,1);
+}
+float3 finish(Surface s,texture2d<float> behind,texture2d<float> gone,constant Finish &f){
+ float3 c=material(int(f.kind.x),s,behind,gone,f).rgb;
+ if(f.kind.z<1.) c=mix(material(int(f.kind.y),s,behind,gone,f).rgb,c,f.kind.z);
+ return c;
+}
+// Every letter a pillow: steep at the outline, flat on top.
+float3 swell(float d,float2 up,float round,float tilt){
+ float k=saturate(d/round),h=sqrt(max(1.-(1.-k)*(1.-k),.02));
+ return normalize(float3(-up*(1.-k)/h*tilt,1.));
+}
+float cover(texture2d<float> atlas,Ink v,thread float &d){
  float a;
- if(v.fx.w>.5){
+ if(v.fx.w>1.5){
+  d=v.card.x*.42-length(v.em);
+  a=saturate(d/max(fwidth(d),1e-5)+.5);
+ }else if(v.fx.w>.5){
   float2 q=abs(v.em)-v.card+.05;
-  float d=.05-length(max(q,0.))-min(max(q.x,q.y),0.)-.012;
+  d=.05-length(max(q,0.))-min(max(q.x,q.y),0.)-.012;
   a=saturate(d/max(fwidth(d),1e-5)+.5);
  }else{
-  float d=(atlas.sample(s,v.uv).r-.5)*.25;
-  float edge=d+v.fx.x;
+  d=outline(atlas,v);
+  float edge=d+v.fx.x,aa=max(fwidth(d),1e-5),mist=v.fx.y;
+  if(v.life.y>0.){
+   // Ink soaking into paper: it starts along the strokes and creeps out unevenly.
+   float rag=swirl(v.em*4.6+v.life.z)*.75+swirl(v.em*13.-v.life.z)*.25;
+   edge-=v.life.y*(.120+.16*rag);
+   mist=max(mist,.004+.030*v.life.y);
+  }
   if(v.fx.z>0.)edge=v.fx.z-abs(edge);
-  float aa=max(fwidth(d),1e-5);
-  a=v.fx.y>.0005 ? smoothstep(-v.fx.y,v.fx.y,edge):saturate(edge/aa+.5);
+  a=mist>.0005 ? smoothstep(-mist,mist,edge):saturate(edge/aa+.5);
+  d=edge;
+  if(v.piece.w>0.){
+   // One piece of it, which may be round by now.
+   int2 id=int2(v.piece.xy);float2 c=seat(id,v.piece.w);float e=1e3;
+   for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++) if(x!=0||y!=0){float2 o=seat(id+int2(x,y),v.piece.w);e=min(e,dot(v.em-(c+o)*.5,normalize(c-o)));}
+   float mine=a*saturate(e/max(fwidth(e),1e-5)+.5);
+   if(v.round>0.){
+    float in_=(atlas.sample(inkwell,v.uv+(c-v.em)*v.grain).r-.5)*.25+v.fx.x,ball=min(in_+.02,.085)-length(v.em-c);
+    mine=mix(mine,saturate(ball/max(fwidth(ball),1e-5)+.5),v.round);d=mix(d,ball,v.round);
+   }else d=min(d,e+v.piece.z);
+   a=mine;
+  }else if(v.piece.w<0.){
+   float s=v.em.y+v.piece.y*v.em.x+v.piece.x*v.piece.w,w=max(fwidth(s),1e-5)+mist,e=min(s,-v.piece.w-s)-v.piece.z*.5;
+   a*=saturate(e/w+.5);
+  }
  }
  float cut=max(fwidth(v.em.y),1e-5);
- a*=saturate((v.em.y-v.clip.x)/cut+.5)*saturate((v.clip.y-v.em.y)/cut+.5);
- half4 c=half4(float4(v.color.rgb,1)*a*v.color.a);
- Plates o;
- o.back=v.layer<.5 ? c:half4(0);
- o.front=v.layer<.5 ? half4(0):c;
- return o;
+ return a*saturate((v.em.y-v.clip.x)/cut+.5)*saturate((v.clip.y-v.em.y)/cut+.5);
 }
-#if TILES
-// The two ink plates live only in tile memory. Normalise overlaps and lay them on the paper.
-fragment Paper mergeFragment(Screen v [[stage_in]],half4 back [[color(1)]],half4 front [[color(2)]],constant float4 *view [[buffer(1)]]){
- float4 b=float4(back)/max(1.,float(back.a)),f=float4(front)/max(1.,float(front.a));
- return {(f+b*(1.-f.a))*view[1].x};
+fragment Plates glyphFragment(Ink v [[stage_in]],texture2d<float> atlas [[texture(0)]],constant Finish &f [[buffer(2)]]){
+ float d;float a=cover(atlas,v,d);
+ if(a*v.color.a<.0008) discard_fragment();
+ half4 h=half4(float4(v.color.rgb,1)*a*v.color.a),m=0;
+ bool plain=f.kind.x<.5&&(f.kind.z>=1.||f.kind.y<.5);
+ if(!plain&&v.fx.w<.5&&v.life.w>.5&&a>.002&&v.color.a>.002&&v.fx.y<.045){
+  // The slope of the letter, turned into the direction it has on the screen. Two rings of samples:
+  // the inner one follows the outline, the outer one rounds off the ridges.
+  const float o=3./208.;
+  float2 per=float2(3.,-3.)/float2(atlas.get_width(),atlas.get_height());
+  float2 g=float2(plump(atlas,v,float2(per.x,0),1.6)-plump(atlas,v,float2(-per.x,0),1.6),plump(atlas,v,float2(0,per.y),1.6)-plump(atlas,v,float2(0,-per.y),1.6));
+  if(d>.01){
+   float2 per2=per*3.4;
+   g=mix(g,float2(plump(atlas,v,float2(per2.x,0),3.)-plump(atlas,v,float2(-per2.x,0),3.),plump(atlas,v,float2(0,per2.y),3.)-plump(atlas,v,float2(0,-per2.y),3.))/3.4,smoothstep(.01,.06,d));
+  }
+  float2 jx=dfdx(v.em),jy=dfdy(v.em);
+  float2 up=float2(dot(g,jx),-dot(g,jy));
+  float l=length(up);up=l>1e-7?up/l:float2(0);
+  float deep=v.fx.z>0.?d:plump(atlas,v,float2(0),1.2)+v.fx.x;
+  float3 n=swell(deep,up*saturate(length(g)/(o*1.6)),.078,.95);
+  // Out of focus there is no surface to see, only its colour.
+  m=half4(float4(n.xy,deep*8.,1)*a*v.color.a*(1.-smoothstep(.004,.045,v.fx.y)));
+ }
+ Plates p;
+ bool back=v.layer<.5;
+ p.back=back?h:half4(0);p.front=back?half4(0):h;p.below=back?m:half4(0);p.above=back?half4(0):m;
+ return p;
 }
-#else
-// Intel graphics can't read back what they are drawing, so the plates are ordinary textures there.
-fragment Paper mergeFragment(Screen v [[stage_in]],texture2d<float> backs [[texture(0)]],texture2d<float> fronts [[texture(1)]],constant float4 *view [[buffer(1)]]){
- uint2 at=uint2(v.position.xy);
- float4 b=backs.read(at),f=fronts.read(at);
- b/=max(1.,b.a);f/=max(1.,f.a);
- return {(f+b*(1.-f.a))*view[1].x};
+// ---- What the words cast on the picture behind them, drawn small and blurred ----
+fragment float4 castFragment(Ink v [[stage_in]],texture2d<float> atlas [[texture(0)]],constant float4 *view [[buffer(1)]]){
+ float d;float a=min(1.,cover(atlas,v,d)*v.color.a*view[1].z);
+ return float4(v.color.rgb,1)*a;
 }
-#endif
+// ---- Liquid ----
+// Letters pour into one pool. Their distances are added as powers, so where two come close the
+// surface pulls together like drops of mercury. A second pass finds the surface and lights it.
+fragment float4 pourFragment(Ink v [[stage_in]],texture2d<float> atlas [[texture(0)]],constant float4 *view [[buffer(1)]]){
+ float k=view[1].y,z=v.size/max(.05,1.-v.depth*.42),d;
+ if(v.fx.w>.5){float2 q=abs(v.em)-v.card+.05;d=.05-length(max(q,0.))-min(max(q.x,q.y),0.);}
+ else{
+  d=outline(atlas,v)+v.fx.x;
+  if(v.life.y>0.) d-=v.life.y*(.15+.10*swirl(v.em*6.+v.life.z));
+  if(v.fx.z>0.) d=v.fx.z-abs(d);
+ }
+ float low=exp(-.125*z*k);
+ float p=max(0.,(exp(min(d*z,.055)*k)-low)/(1.-low))*v.color.a;
+ return float4(v.color.rgb*p,p);
+}
+// Under floating words: a soft shadow, so that white ones can be read over a white window. Over a dark one nobody sees it.
+fragment Paper underFragment(Screen v [[stage_in]],texture2d<float> close [[texture(0)]],texture2d<float> wide [[texture(1)]],constant float4 &how [[buffer(0)]]){
+ constexpr sampler s(filter::linear,address::clamp_to_edge);
+ float2 at=v.uv+float2(0,-.010);
+ // A word that is almost gone has no shadow any more.
+ float n=close.sample(s,at).a,f=wide.sample(s,at).a;
+ return {float4(0,0,0,saturate(how.x*n*smoothstep(.06,.45,n)+how.y*f*smoothstep(.05,.22,f)))};
+}
+fragment Paper poolFragment(Screen v [[stage_in]],texture2d<float> pool [[texture(0)]],texture2d<float> behind [[texture(1)]],texture2d<float> gone [[texture(2)]],constant float4 *view [[buffer(1)]],constant Finish &f [[buffer(2)]]){
+ constexpr sampler s(filter::linear,address::clamp_to_edge);
+ float4 p=pool.sample(s,v.uv);
+ if(p.a<.05) discard_fragment();
+ float k=view[1].y,h=1./f.room.w;
+ float2 px=float2(h/f.room.x,h);
+ float d=log(max(p.a,1e-4))/k,aa=2.*h;
+ // Slope over a few pixels, so the surface stays smooth where letters meet.
+ float2 g=0;
+ for(int i=1;i<=3;i++){
+  float o=float(i)*2.6*max(1.,f.room.w/1100.);
+  g+=float2(log(max(pool.sample(s,v.uv+float2(px.x*o,0)).a,1e-3))-log(max(pool.sample(s,v.uv-float2(px.x*o,0)).a,1e-3)),
+   log(max(pool.sample(s,v.uv-float2(0,px.y*o)).a,1e-3))-log(max(pool.sample(s,v.uv+float2(0,px.y*o)).a,1e-3)))/(k*4.*o*h);
+ }
+ g/=3.;
+ float a=saturate(d/aa+.5);
+ if(a<=0.) discard_fragment();
+ Surface q;
+ float l=length(g);
+ q.d=d*1.5;q.n=swell(d,l>1e-5?g/max(l,1.):float2(0),.052,1.05);
+ q.at=v.uv;q.em=(v.uv-.5)*float2(f.room.x,-1.)*2.;q.ink=p.rgb/p.a;
+ float3 c=finish(q,behind,gone,f);
+ return {float4(c,1)*a*view[1].x};
+}
+#include "Body.metal"
+#include "Lens.metal"
+// The plates live only in tile memory. Normalise overlaps, light the letters and lay them on the paper.
+float4 lit(half4 plate,half4 info,float2 uv,float share,texture2d<float> behind,texture2d<float> gone,constant Finish &f){
+ float4 p=float4(plate),m=float4(info);
+ if(p.a<=.0005) return 0;
+ float3 ink=p.rgb/p.a;
+ if(m.a>.0005){
+  Surface s;
+  float2 n=m.xy/m.a;
+  s.n=float3(n,sqrt(max(.02,1.-dot(n,n))));s.d=m.z/m.a/8.;s.ink=ink;
+  s.at=uv;s.em=(uv-.5)*float2(f.room.x,-1.)*2.;
+  // Only some of the samples carry a surface; where fewer do than should, the letter is out of focus.
+  ink=mix(ink,finish(s,behind,gone,f),saturate(m.a*share/p.a*1.15));
+ }
+ return float4(ink,1)*min(1.,p.a);
+}
+fragment Paper mergeFragment(Screen v [[stage_in]],half4 back [[color(1)]],half4 front [[color(2)]],half4 below [[color(3)]],half4 above [[color(4)]],texture2d<float> behind [[texture(1)]],texture2d<float> gone [[texture(2)]],constant float4 *view [[buffer(1)]],constant Finish &f [[buffer(2)]]){
+ float4 q=lit(front,above,v.uv,view[1].w,behind,gone,f);
+ float4 b=q.a<.999?lit(back,below,v.uv,view[1].w,behind,gone,f):float4(0);
+ return {(q+b*(1.-q.a))*view[1].x};
+}
+// The cover that opens a song, see Sleeve.swift.
+struct Slab {float4 place;float4 turn;float4 look;}; // x y size aspect; turned about x y z, and how near; how visible, seconds
+struct Tile {float4 position [[position]];float2 q;float2 lean [[flat]];};
+vertex Tile sleeveVertex(uint i [[vertex_id]],constant Slab &s [[buffer(0)]]){
+ float2 q=(float2(i&1,i>>1)*2.-1.)*2.1;
+ float3 p=float3(q*s.place.z,0.);
+ float c=cos(s.turn.z),d=sin(s.turn.z);p.xy=float2(c*p.x-d*p.y,d*p.x+c*p.y);
+ c=cos(s.turn.y);d=sin(s.turn.y);p=float3(c*p.x+d*p.z,p.y,-d*p.x+c*p.z);
+ float2 lean=float2(d,sin(s.turn.x));
+ c=cos(s.turn.x);d=sin(s.turn.x);p=float3(p.x,c*p.y-d*p.z,d*p.y+c*p.z);
+ float w=max(.15,1.-(p.z+s.turn.w)*.42);
+ return {float4((p.x+s.place.x*w)/s.place.w,p.y+s.place.y*w,0.,w),q,lean};
+}
+static float tileEdge(float2 q,float r){float2 e=abs(q)-1.+r;return length(max(e,0.))+min(max(e.x,e.y),0.)-r;}
+fragment Paper sleeveFragment(Tile v [[stage_in]],bool front [[front_facing]],texture2d<float> art [[texture(0)]],texture2d<float> behind [[texture(1)]],texture2d<float> skin [[texture(2)]],constant Slab &s [[buffer(0)]]){
+ constexpr sampler a(filter::linear,mip_filter::linear,address::clamp_to_edge,max_anisotropy(8));
+ constexpr sampler m(filter::linear,address::mirrored_repeat);
+ float2 q=v.q;float d=tileEdge(q,.13),px=max(fwidth(d),1e-4);
+ float inside=smoothstep(px,-px,d);
+ // Outside: the shadow it throws, and the colour it gives off.
+ float below=tileEdge(q+float2(.05,.17),.3);
+ float shade=.62*exp(-max(below,0.)*3.4)*smoothstep(1.05,.55,max(abs(q.x),abs(q.y))/2.);
+ float3 glow=art.sample(a,clamp(q*.5+.5,.1,.9)*float2(1,-1)+float2(0,1),level(6.5)).rgb*.42*exp(-max(d,0.)*3.0)*smoothstep(1.,.5,max(abs(q.x),abs(q.y))/2.);
+ if(inside<=0.){ // most of the square around it is only this
+  if(s.look.z>0.) glow*=min(1.,.46/max(dot(art.sample(a,float2(.5),level(12.)).rgb,float3(.3,.59,.11)),.01));
+  return {float4(glow,shade)*s.look.x};
+ }
+ // Inside: the picture under a thick pane with a rounded rim.
+ float e=.006;
+ float2 g=float2(tileEdge(q+float2(e,0),.13)-tileEdge(q-float2(e,0),.13),tileEdge(q+float2(0,e),.13)-tileEdge(q-float2(0,e),.13))/(2.*e);
+ float rim=1.-smoothstep(0.,.075,-d);
+ float3 n=normalize(float3(g*rim*1.25+v.lean*float2(.35,-.35),1.));
+ float2 at=(q-g*rim*.10)*.5+.5;at.y=1.-at.y;
+ if(!front) at.x=1.-at.x;
+ float3 c=art.sample(a,at).rgb;
+ if(!front) c*=.18;
+ float2 room=v.position.xy/float2(behind.get_width(),behind.get_height());
+ float3 r=behind.sample(m,room*.35+n.xy*float2(.5,-.5)).rgb;
+ c=mix(c,c*.55+r*.9,rim*.75)+r*.05;
+ float light=saturate(dot(n,normalize(float3(-.45,.62,.55))));
+ c+=pow(light,26.)*(.25+.9*rim);
+ // A strip of light slides over the glass as it turns.
+ float band=q.x*.82+q.y*.57-v.lean.x*4.6+.55;
+ c+=(exp(-band*band*7.)*.20+exp(-pow(band-.62,2.)*60.)*.10)*smoothstep(-1.2,1.,q.y);
+ c+=.35*smoothstep(-.018,-.004,d)*(.35+.65*saturate(n.y));
+ c/=1.+.25*max(max(max(c.r,c.g),c.b)-.85,0.);
+ // Behind a solid title: a bright cover steps back, so that glass and ice stay readable on it.
+ if(s.look.z>0.){
+  float3 mean=art.sample(a,float2(.5),level(12.)).rgb;
+  float dim=min(1.,.46/max(dot(mean,float3(.3,.59,.11)),.01));
+  c*=dim;glow*=dim;
+ }
+ float4 o=float4(glow,shade);
+ o=mix(o,float4(c,1.),inside);
+ // And the letters throw their shadow on it.
+ if(s.look.w>0.){
+  constexpr sampler k(filter::linear,address::clamp_to_zero);
+  float2 uv=v.position.xy/s.look.w/float2(s.place.w,1.),wide_=float2(1./s.place.w,1.);float sum=0.,spin=6.2832*fract(52.9829*fract(dot(v.position.xy,float2(.06711,.00584))));
+  for(int i=0;i<6;i++){
+   float r=sqrt((i+.5)/6.)*.045,b=i*2.39996+spin;
+   sum+=smoothstep(0.,.0016,skin.sample(k,uv+(float2(cos(b),sin(b))*r+float2(-.012,-.022))*wide_).x);
+  }
+  o.rgb*=1.-.72*sum/6.;
+ }
+ return {o*s.look.x};
+}
 // The small label of a song without words: its shade, its lines of text, and four little bars.
 struct Tag {float4 rect;float4 look;float4 bars;}; // rect in 0...1 of the picture, y down; look: how visible, what (0 shade, 1 text, 2 bars), size in pixels
 struct Tagged {float4 position [[position]];float2 at;};

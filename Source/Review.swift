@@ -55,6 +55,22 @@ extension Model {
       sem.wait()
       return
     }
+    if let part = option("--hoard") {
+      try checkHoard(part)
+      return
+    }
+    if args.contains("--live") {
+      try checkLive(out)
+      return
+    }
+    if args.contains("--promo") {
+      try checkPromo(out)
+      return
+    }
+    if args.contains("--vega") {
+      try checkVega(out)
+      return
+    }
     if args.contains("--fontpack") {
       try checkFontPack(out)
       return
@@ -69,10 +85,6 @@ extension Model {
     }
     if args.contains("--colors") {
       try checkColors(out)
-      return
-    }
-    if args.contains("--modal") {
-      try checkModal()
       return
     }
     if args.contains("--menus") {
@@ -95,7 +107,7 @@ extension Model {
     }
     let only = [
       "--sheet", "--surface", "--fonts", "--timing", "--movie", "--album", "--flow", "--backdrops",
-      "--field", "--inspector", "--turn",
+      "--field", "--turn",
     ]
     let every = !only.contains {
       args.contains($0)
@@ -118,10 +130,6 @@ extension Model {
     }
     if let p = option("--power").flatMap({ Int($0) }) { light.power = p }
     let stage = Stage(false)
-    if args.contains("--press") {
-      try press(stage, out)
-      return
-    }
     try checkBackdrops(stage, out, args)
     if args.contains("--album") {
       guard let live = detect(false), live.cover != nil else {
@@ -236,9 +244,9 @@ extension Model {
       // No style may be cut off by the screen edge once its word has landed.
       // Rail, Outline and Tunnel run off the frame by design.
       stage.aim(960, 600)
-      stage.overlay = true
+      (stage.overlay, stage.shaded) = (true, false)
       var cut = [String]()
-      for s in moves.dropFirst() where ![7, 21, 22].contains(s) {
+      for s in moves.dropFirst() where !passing.contains(s) {
         look.style = s
         for (px, py) in [(light.x, light.y), (0.5, -0.4), (-0.5, 0.4)] {
           let kept = light
@@ -260,7 +268,7 @@ extension Model {
           light = kept
         }
       }
-      stage.overlay = false
+      (stage.overlay, stage.shaded) = (false, true)
       print("cut off at rest:", cut.isEmpty ? "none" : cut.joined(separator: " | "))
       precondition(cut.isEmpty)
       // Smart size at its largest: a chorus of long, held and repeated words at full scale, in every face.
@@ -271,18 +279,27 @@ extension Model {
       precondition(loud.feel.size(2) > loud.feel.size(0) * 1.2 && loud.words[loud.phrases[3].upperBound - 1].size >= loud.words[loud.phrases[3].lowerBound].size)
       (light.x, light.y, light.scale) = (0, 0, 1)
       stage.aim(960, 600)
-      stage.overlay = true
+      (stage.overlay, stage.shaded) = (true, false)
       var over = [Bool: Set<String>]()
+      // --part 0/3 checks a third of the styles, so that several can run at once.
+      let part = (option("--part") ?? "0/1").split(separator: "/").compactMap { Int($0) }
+      // Flat letters first; --solid checks the ones with a body, in the moves those are given. Drops may fly out.
+      let body = args.contains("--solid")
+      look.direction = body ? "Balloon" : "Poster"
+      stage.motion.dry = true
       for steady in [true, false] {
         look.fluid = steady ? false : nil
-        for s in moves.dropFirst() where ![7, 21, 22].contains(s) {
+        for s in moves.dropFirst() where !passing.contains(s) && s % part[1] == part[0] && !(body && airy.contains(s)) {
           look.style = s
           for face in wildFaces + [wildMix, boldMix] {
             look.font = face
             for n in [2, 3, 5, 6] {
               for j in loud.phrases[n] {
                 let next = loud.words[j + 1].start
-                for at in [min(next - 0.02, loud.words[j].start + 0.5), next - 0.02] {
+                // Once it has landed, and just before it starts to creep towards the next one.
+                let landed = min(next - 0.02, loud.words[j].start + max(0.5, loud.words[j].length * 1.15))
+                let still = stride(from: next - 0.02, to: landed, by: -0.02).first { loud.position($0) - Double(j) < 0.02 } ?? landed
+                for at in [landed, still] {
                   // The mix hands whole phrases over, and the camera leaves the frame on purpose then.
                   if mixes[face] != nil, stage.motion.handover(n, at) < 1 || stage.motion.handover(n + 1, at) > 0 { continue }
                   reviewTime = at
@@ -297,7 +314,7 @@ extension Model {
                       let side = (0..<600).contains { bytes[$0 * 3840 + 3] > 24 || bytes[$0 * 3840 + 3839] > 24 }
                       print("edge", steady ? "steady" : "smart", styles[s], face, loud.words[j].text, String(format: "%.2f", at - loud.words[j].start), top ? "top" : "", foot ? "foot" : "", side ? "side" : "")
                     }
-                    over[steady, default: []].insert("\(styles[s]) \(face.isEmpty ? "Lyra" : face)")
+                    over[steady, default: []].insert("\(styles[s]) \(face.isEmpty ? "Vega" : face)")
                   }
                 }
               }
@@ -309,11 +326,12 @@ extension Model {
       print("full size, touching the edge before:", (over[true] ?? []).sorted().joined(separator: ", "))
       print("full size, only with smart size:", worse.isEmpty ? "none" : worse.sorted().joined(separator: ", "))
       precondition(worse.isEmpty)
-      // Climb and Helix run off the frame on their way by design. Nothing else may, in any face.
-      let stray = (over[true] ?? []).filter { !$0.hasPrefix("Climb") && !$0.hasPrefix("Helix") }
+      // Climb and Helix run off the frame on their way by design, and in Voyage the far words drift past
+      // its edges. Nothing else may, in any face.
+      let stray = (over[true] ?? []).filter { !$0.hasPrefix("Climb") && !$0.hasPrefix("Helix") && !$0.hasPrefix("Voyage") }
       precondition(stray.isEmpty)
       (light, look) = settings
-      stage.overlay = false
+      (stage.overlay, stage.shaded) = (false, true)
       track = nil
       score = Score([])
       print("PASS surfaces")

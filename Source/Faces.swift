@@ -12,8 +12,8 @@ struct Cast {
 enum Faces {
   // What the chosen face is like, which decides its partner: 0 heavy, 1 soft, 2 condensed or formal.
   private static func manner(_ font: String) -> Int {
-    ["Outfit Black", "Bowlby One", "Gill Sans UltraBold", "SignPainter"].contains(font) ? 1
-      : ["Anton", "Barlow Condensed Black", "DIN Condensed", "Didot"].contains(font) ? 2 : 0
+    ["Outfit Black", "Bowlby One", "Gill Sans UltraBold", "SignPainter", "Swell", "Bagel", "Shrikhand", "Climate", "Sedgwick", "Fraunces", "Fraunces Italic", "Snell"].contains(cutName(font)) ? 1
+      : ["Anton", "Barlow Condensed Black", "DIN Condensed", "Didot", "Editorial", "Editorial Italic", "Bodoni Italic", "Playfair Italic", "Instrument Italic", "Hoefler Italic", "League Gothic", "Bricolage", "Futura Condensed", "Gotisch"].contains(cutName(font)) ? 2 : 0
   }
   private static func partners(_ s: Script, _ block: UInt32, _ language: String) -> [[(String, Double)]] {
     switch s {
@@ -96,11 +96,11 @@ enum Faces {
   private static var known = [String: Cast]()
   // The face for one stretch of text in a single script.
   static func cast(_ text: String, _ script: Script, _ font: String, _ base: NSFont, _ language: String) -> Cast {
-    let em = base.pointSize / (systemCuts[font]?.scale ?? 1)
+    let em = base.pointSize / (cutOf(font)?.scale ?? 1)
     let house = font.isEmpty || font == houseFace
     let need = script == .latin ? text + (alphabets[language] ?? "") : text
     if covers(base, need), script != .han || language != "ja" || base.fontName != "HiraginoSansGB-W6" {
-      return Cast(font: base, stroke: house ? 0.017 : systemCuts[font]?.stroke ?? 0)
+      return Cast(font: base, stroke: house ? 0.017 : cutOf(font)?.stroke ?? 0)
     }
     let block = (text.unicodeScalars.first { Script.of($0) == script }?.value ?? 0) & ~0x7F
     // The system may split a script over several files, so the letters themselves are part of the key

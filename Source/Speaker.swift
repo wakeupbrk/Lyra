@@ -52,7 +52,7 @@ extension Model {
   var wait: Double {
     guard let track else { return 0 }
     let player = ["Spotify", "Music"].contains(track.source) && light.wireless != false
-    // Lyra listens before the sound goes out, so what it found needs the same delay.
+    // Vega listens before the sound goes out, so what it found needs the same delay.
     let delay = (player || learned != nil && light.wireless != false) ? Speaker.delay(CACurrentMediaTime()) : 0
     return delay + nudge + drift(CACurrentMediaTime())
   }
@@ -108,7 +108,7 @@ extension Model {
     glide = abs(before - nudge) < 1.5 ? (before - nudge, now) : nil
     persist()
   }
-  // The button: whatever was found or set by hand is forgotten and Lyra listens anew.
+  // The button: whatever was found or set by hand is forgotten and Vega listens anew.
   func listenAgain() {
     ear.stop()
     learn(nil)
@@ -155,7 +155,7 @@ extension Model {
     let tongue = Locale(identifier: "en").localizedString(forIdentifier: score.language) ?? "this language"
     switch ear.state {
     case _ where quiet:
-      return "Lyra hears nothing yet. Allow it under System Audio Recording Only in System Settings."
+      return "Vega hears nothing yet. Allow it under System Audio Recording Only in System Settings."
     case .listening: return "Listening…"
     case .unsure: return "The words were not clear enough, so nothing was moved."
     case .language: return "macOS has no speech recognition for \(tongue) on this Mac, so nothing was moved."

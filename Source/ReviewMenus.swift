@@ -35,9 +35,31 @@ extension Model {
     w.contentViewController = NSHostingController(rootView: MenuPanel(tab: 1))
     w.appearance = NSAppearance(named: .darkAqua)
     w.setFrameOrigin(NSPoint(x: 40, y: 60))
+    w.setContentSize(NSHostingView(rootView: MenuPanel(tab: 1)).fittingSize)
+    precondition(w.contentView!.bounds.width == 356, "the panel is wider than it should be")
     w.orderFrontRegardless()
     RunLoop.main.run(until: Date().addingTimeInterval(0.5))
     let h = w.contentView!.bounds.height
+    // --rival: only the picture of the panel with the note about Lyra, whose row moves everything the clicks below aim at
+    if CommandLine.arguments.contains("--rival") {
+      let v = w.contentView!, rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
+      v.cacheDisplay(in: v.bounds, to: rep)
+      try! rep.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent("panel.png"))
+      // --other id: the whole way with some other app that is open: notice it, close it, notice that it is gone
+      if let other = option("--other") {
+        let r = Rival.shared
+        r.id = other
+        r.watch()
+        let before = r.open
+        r.quit()
+        RunLoop.main.run(until: Date().addingTimeInterval(4))
+        print("other app noticed", before, "still there", r.open)
+        precondition(before && !r.open)
+        return
+      }
+      print("Lyra found:", Rival.shared.running.map { "\($0.processIdentifier) policy \($0.activationPolicy.rawValue) since \($0.launchDate.map { "\($0)" } ?? "?")" })
+      return
+    }
     let began = Date()
     var opened: NSMenu?, seen = Set<[String]>()
     let c = NotificationCenter.default
@@ -47,7 +69,6 @@ extension Model {
     let a = c.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) {
       opened = $0.object as? NSMenu
     }
-    let row = Double(option("--row") ?? "") ?? 538
     let t = Timer(timeInterval: 0.1, repeats: true) { t in
       Engine.shared.objectWillChange.send()
       guard let m = opened else { return }
@@ -67,12 +88,17 @@ extension Model {
       if age > 4 { m.cancelTracking() }
     }
     RunLoop.main.add(t, forMode: .common)
-    for k in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      w.sendEvent(
-        NSEvent.mouseEvent(
-          with: k, location: NSPoint(x: 300, y: h - row), modifierFlags: [],
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
-          eventNumber: 0, clickCount: 1, pressure: 1)!)
+    // Down the page until a list opens: that is the Power row. The switches above it are left alone,
+    // since a real one would wait for the mouse to come up.
+    for row in stride(from: 432.0, to: h - 50, by: 11) where opened == nil {
+      for k in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        w.sendEvent(
+          NSEvent.mouseEvent(
+            with: k, location: NSPoint(x: 318, y: h - row), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
+            eventNumber: 0, clickCount: 1, pressure: 1)!)
+      }
+      RunLoop.main.run(until: Date().addingTimeInterval(0.03))
     }
     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
     t.invalidate()

@@ -3,9 +3,9 @@ import AppKit
 import CoreAudio
 
 // Follows the sound of the song for the visualizers. It comes from the player through a Tap (see
-// Listen.swift), or from the file Lyra plays itself, and Beat.swift makes sense of it as soon as it is
+// Listen.swift), or from the file Vega plays itself, and Beat.swift makes sense of it as soon as it is
 // there. Without either the picture still moves, slowly and by itself. When the song stops, the picture
-// lets go of the beat at once and drifts on, slower, until the first sound takes it back. Nothing is saved, and Lyra only listens while a visualizer is on
+// lets go of the beat at once and drifts on, slower, until the first sound takes it back. Nothing is saved, and Vega only listens while a visualizer is on
 // the screen.
 final class Hearing {
   static let shared = Hearing()
@@ -228,7 +228,7 @@ final class Hearing {
   }
 }
 extension Model {
-  // Whether visualizers may listen to the player. Whoever turned on Lyra Sync has already said yes to that.
+  // Whether visualizers may listen to the player. Whoever turned on Vega Sync has already said yes to that.
   var hears: Bool {
     get { Hearing.able && (light.hear ?? (light.listen == true)) }
     set {

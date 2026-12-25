@@ -245,6 +245,18 @@ precondition(spread(parse("[00:10.00]a\n[00:50.00]b"),[Gap(from:20,to:25)]).map(
 precondition(Gap.joined([Gap(from:0,to:5),Gap(from:4,to:6),Gap(from:9,to:9)])==[Gap(from:0,to:6)])
 let marks=Data(#"[{"videoID":"a","segments":[{"category":"music_offtopic","segment":[0,6],"votes":1,"videoDuration":208},{"category":"music_offtopic","segment":[50,60],"votes":-1,"videoDuration":208},{"category":"music_offtopic","segment":[0,30],"votes":3,"videoDuration":300}]},{"videoID":"b","segments":[{"category":"music_offtopic","segment":[0,99],"votes":1}]}]"#.utf8)
 precondition(SponsorBlock.read(marks,"a",208.2)==[Gap(from:0,to:6)])
+// The cover travels with the first answers about a song, then now and then, and again after a break or a change.
+do {
+  var post = Postman()
+  func song(_ n: String, _ c: String?) -> Track { Track(name: n, artist: "A", album: "B", source: "Music", time: 1, playing: true, cover: c) }
+  let first = (1...60).map { _ in post.pack(song("One", "art1"))?.cover != nil }
+  precondition(first.prefix(4).allSatisfy { $0 } && first.filter { $0 }.count == 7)
+  precondition(post.pack(song("Two", nil))?.cover == nil && post.pack(song("Two", "art2"))?.cover == "art2")
+  precondition(post.pack(nil) == nil && post.pack(song("Two", "art2"))?.cover == "art2" && post.pack(song("One", "art1"))?.cover == "art1")
+  precondition(post.pack(song("One", "art1"))?.time == 1)
+  print("covers OK")
+}
+
 print("youtube OK")
 
 // Lining up by ear: made-up songs with a chorus, heard with every fourth word wrong.
@@ -273,4 +285,53 @@ do {
   precondition(fit([], lyrics) == nil && fit(heard(0, 30, 0, lyrics), []) == nil)
   precondition(Sung(1, "Don\u{2019}t,")!.word == "dont" && Sung(1, "Été")!.word == "ete" && Sung(1, "—") == nil)
   print("ear OK")
+}
+
+// Velocity: every curve starts at 0, ends at 1 and never stands still in the wrong place.
+do {
+  for v in Velocity.all.map(\.curve) + Vibe.allCases.map({ Velocity.auto($0, 0.5) }) + [Velocity.auto(nil, 0), Velocity.auto(nil, 1)] {
+    precondition(abs(v.value(0)) < 1e-6 && abs(v.value(1) - 1) < 1e-6 && v.value(-1) == v.value(0) && v.value(2) == v.value(1))
+    var last = -1.0
+    for k in 0...200 {
+      let x = v.flat.value(Double(k) / 200)
+      precondition(x >= last - 1e-9 && x >= -1e-9 && x <= 1 + 1e-9)  // the flat one never overshoots or turns back
+      last = x
+    }
+    let r = Ramp(v)
+    precondition(r.anchor > 0 && r.anchor <= r.land && r.land < 1 && r.stretch >= 0.9)
+  }
+  // Whatever the graph, the position in the song only moves forward by whole words and rests on them.
+  let lines = parse("[00:01.00]one two three\n[00:04.00]four five\n[00:07.00]six")
+  for v in Velocity.all.map(\.curve) {
+    let s = Score(lines, curve: v)
+    for (i, w) in s.words.enumerated() where i > 0 { precondition(abs(s.position(w.start + w.length) - Double(i)) < 0.2, "\(i) \(s.position(w.start + w.length))") }
+  }
+  print("velocity OK")
+}
+// Vibes: what is said counts, not only which words, and names help.
+do {
+  func said(_ s: String, _ drive: Double, _ title: String = "", _ artist: String = "") -> Vibe? {
+    Sentiment.judge(s.split(separator: " ").map(String.init), drive: drive, title: title, artist: artist)
+  }
+  precondition(said("I miss you and I cry alone every night since you left me without a goodbye my heart is broken", 0.1) == .sad)
+  precondition(said("we dance in the sunshine and smile all summer long feeling happy and free together baby", 0.4) == .happy)
+  precondition(said("jump jump hands up go loud turn it up money fire bounce let's go run it up all night crew", 0.9) == .hyped)
+  precondition(said("blood on the knife the devil in the dark a grave for my enemies death and murder in the shadows", 0.4) == .dark)
+  precondition(said("slowly the river sleeps under the moon soft wind and quiet stars rest and breathe the ocean is still", 0.05) == .calm)
+  precondition(said("la la la", 0.5) == nil)
+  let r = Sentiment.read(["don't", "cry"]), q = Sentiment.read(["can't", "sleep"])
+  precondition(r.sad == 0 && q.calm == 0 && q.sad > 0)
+  precondition(Artists.vibes("Adele") == [.sad] && Artists.vibes("Travis Scott, Drake") == [.hyped, .dark] && Artists.vibes("Tyler, The Creator") == [.happy] && Artists.vibes("Nobody Known").isEmpty)
+  print("vibes OK")
+}
+
+// Backing vocals: no brackets on the stage, quieter than the lead, and in a phrase of their own.
+do {
+  let s = Score(parse("[00:01.00]I need you tonight (oh yeah tonight)\n[00:05.00](Ah) come on\n[00:08.00]( hey ) you"))
+  precondition(!s.words.contains { $0.text.contains("(") || $0.text.contains(")") })
+  let shown = s.words.filter { !$0.text.isEmpty }
+  precondition(shown.filter(\.echo).map(\.text) == ["oh", "yeah", "tonight", "Ah", "hey"], "\(shown.filter(\.echo).map(\.text))")
+  let lead = shown.first { $0.text == "tonight" && !$0.echo }!, back = shown.first { $0.text == "tonight" && $0.echo }!
+  precondition(back.stress < lead.stress && back.size < lead.size && back.phrase != lead.phrase)
+  print("backing vocals OK")
 }

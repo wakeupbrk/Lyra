@@ -163,7 +163,7 @@ final class YouTube {
         pages[id] = nil
       }
       var r = URLRequest(url: URL(string: "https://www.youtube.com/watch?v=" + id)!, timeoutInterval: 8)
-      r.setValue("Lyra/\(version) (macOS)", forHTTPHeaderField: "User-Agent")
+      r.setValue("Vega/\(version) (macOS)", forHTTPHeaderField: "User-Agent")
       r.httpShouldHandleCookies = false
       URLSession.shared.dataTask(with: r) { data, _, _ in
         let v = data.flatMap { Video(page: String(decoding: $0, as: UTF8.self)) }

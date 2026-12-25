@@ -1,6 +1,6 @@
 import SwiftUI
 
-// How much of Lyra is on show. A level only hides controls: whatever was set at a higher one keeps
+// How much of Vega is on show. A level only hides controls: whatever was set at a higher one keeps
 // applying, so moving between them never changes how the lyrics look.
 enum Level: Int, CaseIterable {
   case basic, medium, pro

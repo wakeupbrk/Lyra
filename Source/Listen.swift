@@ -3,7 +3,7 @@ import CoreAudio
 import QuartzCore
 import Speech
 
-// Lyric files can be a second off for everybody, and a video can start anywhere. So Lyra can listen
+// Lyric files can be a second off for everybody, and a video can start anywhere. So Vega can listen
 // to the song itself for a moment: it takes the browser's sound, Apple's speech recognition on this
 // Mac says when which word is sung, and Align.swift finds out how far the lyrics are off.
 // The sound is never saved and never leaves the Mac, and listening stops as soon as the answer is clear.
@@ -128,13 +128,13 @@ final class Tap {
     let from = Self.sources(pid, app)
     guard !from.isEmpty else { return false }
     let d = CATapDescription(monoMixdownOfProcesses: from)
-    d.name = "Lyra"
+    d.name = "Vega"
     d.isPrivate = true
     d.muteBehavior = .unmuted
     guard AudioHardwareCreateProcessTap(d, &tap) == noErr else { return false }
     var a = Self.at(kAudioTapPropertyFormat), f = AudioStreamBasicDescription(), size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
     let set: [String: Any] = [
-      kAudioAggregateDeviceNameKey: "Lyra", kAudioAggregateDeviceUIDKey: "studio.lyra.listen." + UUID().uuidString,
+      kAudioAggregateDeviceNameKey: "Vega", kAudioAggregateDeviceUIDKey: "studio.lyra.vega.listen." + UUID().uuidString,
       kAudioAggregateDeviceIsPrivateKey: true, kAudioAggregateDeviceTapAutoStartKey: true,
       kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: d.uuid.uuidString, kAudioSubTapDriftCompensationKey: true] as [String: Any]],
     ]

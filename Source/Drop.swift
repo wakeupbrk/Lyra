@@ -78,23 +78,39 @@ struct Field: View {
   }
 }
 extension Model {
-  var fontName: String { look.font.isEmpty ? "Lyra Grotesk" : look.font }
+  var fontName: String { fontLabel(look.font) }
+  func fontLabel(_ f: String) -> String { f.isEmpty ? "Grotesk" : f == directorsCut ? "Auto" : f }
   // The faces on offer: the two mixes, the ten of Wild mix and four more, then every installed one in Pro.
   func fontItems(all: Bool = false) -> [[Item]] {
     func item(_ name: String, _ font: String) -> Item {
       Item(name: name, on: look.font == font) { self.look.font = font }
     }
-    var g = [[item(wildMix, wildMix), item(boldMix, boldMix)], [item("Lyra Grotesk", "")] + displayFamilies.map { item($0, $0) }]
+    var g = [[item("Auto", directorsCut), item(wildMix, wildMix), item(boldMix, boldMix)], [item("Grotesk", "")] + displayFamilies.map { item($0, $0) }]
     if all {
       g.append(
         NSFontManager.shared.availableFontFamilies.filter { !displayFamilies.contains($0) }.map { item($0, $0) })
-    } else if !(["", wildMix, boldMix] + displayFamilies).contains(look.font) {
+    } else if !(["", directorsCut, wildMix, boldMix] + displayFamilies).contains(look.font) {
       g.append([item(look.font, look.font)])
     }
     return g
   }
+  var lookItems: [[Item]] {
+    let free = !directed
+    return [
+      [Item(name: "Auto", on: !free && look.direction == nil) { self.pick(nil) }],
+      directions.map { d in Item(name: d.id, on: !free && look.direction == d.id) { self.pick(d.id) } },
+      free ? [Item(name: "Your own", on: true) {}] : [],
+    ]
+  }
+  var lookName: String { !directed ? "Your own" : look.direction ?? (track == nil ? "Auto" : "Auto · " + direction.id) }
+  var stuffItems: [[Item]] {
+    [
+      [Item(name: "Auto", on: look.finish == nil) { self.look.finish = nil }],
+      Vega.finishes.map { f in Item(name: f.name, on: look.finish == f.id) { self.look.finish = f.id } },
+    ]
+  }
   var styleItems: [[Item]] {
-    [shownStyles.map { i in Item(name: styles[i], on: look.style == i) { self.look.style = i } }]
+    [shownStyles.map { i in Item(name: i == 0 ? "Auto" : styles[i], on: look.style == i) { self.look.style = i } }]
   }
   var colorItems: [[Item]] {
     let now = customInk ? "custom" : look.theme ?? ""
@@ -106,7 +122,7 @@ extension Model {
   }
   var sceneItems: [[Item]] {
     [
-      [Item(name: "New every song", on: rotating) { self.rotate(true) }],
+      [Item(name: "Auto", on: rotating) { self.rotate(true) }],
       shownScenes.map { i in
         Item(name: scenes[i].name, on: !rotating && light.scene == i) { self.choose(i) }
       },

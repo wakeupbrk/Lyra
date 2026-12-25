@@ -118,7 +118,7 @@ enum Found { case lyrics([Line], String), words(String), instrumental, none, off
 
 private func fetch(_ url: URL) async throws -> Data? {
   var r = URLRequest(url: url, timeoutInterval: 12)
-  r.setValue("Lyra/\(version) (macOS)", forHTTPHeaderField: "User-Agent")
+  r.setValue("Vega/\(version) (macOS)", forHTTPHeaderField: "User-Agent")
   let (data, reply) = try await URLSession.shared.data(for: r)
   let code = (reply as? HTTPURLResponse)?.statusCode ?? 0
   if code == 404 { return nil }
@@ -417,7 +417,7 @@ actor WordBook {
   struct Entry { var file: String, titles: Set<String>, artists: Set<String>, spotify: Set<String> }
   private var entries = [Entry](), tried = -Double.infinity
   private var store: URL {
-    URL.cachesDirectory.appendingPathComponent("studio.lyra.desktop/WordBook.jsonl")
+    URL.cachesDirectory.appendingPathComponent("studio.lyra.vega/WordBook.jsonl")
   }
   static func read(_ data: Data) -> [Entry] {
     data.split(separator: 10).compactMap { row in

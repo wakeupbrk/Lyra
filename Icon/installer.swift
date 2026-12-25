@@ -14,19 +14,23 @@ func draw(_ k: CGFloat) -> Data {
     bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
   c.scaleBy(x: k, y: k)
   c.drawLinearGradient(
-    CGGradient(colorsSpace: space, colors: [color(0.985, 0.98, 0.965), color(0.93, 0.915, 0.885)] as CFArray, locations: [0, 1])!,
+    CGGradient(colorsSpace: space, colors: [color(0.985, 0.98, 0.995), color(0.90, 0.89, 0.955)] as CFArray, locations: [0, 1])!,
     start: CGPoint(x: 340, y: 420), end: CGPoint(x: 340, y: 0), options: [])
-  // A large, pale quote mark at each side.
-  for (ch, x) in [(UniChar(0x201C), CGFloat(-26)), (UniChar(0x201D), CGFloat(520))] {
-    var u = ch, g: CGGlyph = 0
-    CTFontGetGlyphsForCharacters(face, &u, &g, 1)
-    let p = CTFontCreatePathForGlyph(face, g, nil)!, b = p.boundingBoxOfPath
-    let s = 186 / b.width
-    var m = CGAffineTransform(translationX: x, y: x < 0 ? 262 : -22).scaledBy(x: s, y: s).translatedBy(x: -b.minX, y: -b.minY)
-    c.addPath(p.copy(using: &m)!)
-    c.setFillColor(color(0.86, 0.19, 0.13, 0.075))
+  // A large, pale star at each side, the one from the icon.
+  func star(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ ink: CGColor) {
+    let p = CGMutablePath(), n = r * 0.10
+    p.move(to: CGPoint(x: x, y: y + r))
+    for (cx, cy, ex, ey) in [(n, n, r, 0), (n, -n, 0, -r), (-n, -n, -r, 0), (-n, n, 0, r)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+      p.addQuadCurve(to: CGPoint(x: x + ex, y: y + ey), control: CGPoint(x: x + cx, y: y + cy))
+    }
+    c.addPath(p)
+    c.setFillColor(ink)
     c.fillPath()
   }
+  let pale = color(0.40, 0.26, 0.86, 0.085)
+  star(40, 356, 118, pale)
+  star(640, 52, 150, pale)
+  star(560, 372, 26, pale)
   func line(_ s: String, _ size: CGFloat, _ y: CGFloat, _ ink: CGColor, _ track: CGFloat) {
     let a = NSAttributedString(
       string: s,
@@ -38,9 +42,9 @@ func draw(_ k: CGFloat) -> Data {
     c.textPosition = CGPoint(x: 340 - (CTLineGetTypographicBounds(l, nil, nil, nil) - track) / 2, y: y)
     CTLineDraw(l, c)
   }
-  line("Lyra", 46, 338, color(0.11, 0.10, 0.09), -1.4)
-  line("Drag the app to Applications to install", 16, 306, color(0.38, 0.35, 0.32), -0.2)
-  c.setStrokeColor(color(0.84, 0.19, 0.13))
+  line("Vega", 46, 338, color(0.09, 0.08, 0.14), -1.4)
+  line("Drag the app to Applications to install", 16, 306, color(0.35, 0.33, 0.42), -0.2)
+  c.setStrokeColor(color(0.40, 0.26, 0.86))
   c.setLineWidth(5)
   c.setLineCap(.round)
   c.setLineJoin(.round)

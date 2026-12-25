@@ -2,7 +2,7 @@ import SwiftUI
 
 extension Model {
   // Downloads into the check folder, never the real one. Damaged files, a dead address and a
-  // cancelled download must all leave Lyra working and be possible to repeat.
+  // cancelled download must all leave Vega working and be possible to repeat.
   func checkFontPack(_ out: URL) throws {
     let pack = FontPack.shared
     let real = FontPack.base
