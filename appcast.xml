@@ -2,18 +2,18 @@
 IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
 --><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
 <channel>
-<title>Lyra</title>
+<title>Vega</title>
 <item>
-<title>Lyra 2.7</title>
-<sparkle:version>12</sparkle:version>
-<sparkle:shortVersionString>2.7</sparkle:shortVersionString>
+<title>Vega 3.0</title>
+<sparkle:version>13</sparkle:version>
+<sparkle:shortVersionString>3.0</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Songs without words</h2><h3>New</h3><ul><li><b>12 visualizers.</b> Instrumentals and songs whose lyrics can&#x27;t be found get a moving picture in the colors of the cover, and a small label says why there are no words. Every song gets its own. Pick one or turn them off in the Studio.</li><li><b>Follow the beat.</b> Visualizers move with the music from Spotify, Apple Music and YouTube, and drift on by themselves while it&#x27;s paused. Turning it on requests permission to record system audio. It&#x27;s already on if you use Lyra Sync. The sound stays on your Mac. Needs macOS 14.4.</li></ul>]]></description>
-<sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Lyra/releases</sparkle:fullReleaseNotesLink>
-<enclosure url="https://github.com/wakeupbrk/Lyra/releases/download/v2.7/Lyra.dmg" length="5421056" type="application/octet-stream" sparkle:edSignature="W0mhhvnjOUKEgXLDpEmfFKKZzhL2bmSkMPo5/UQXYi3tdl9fkjn4dAJa4HeK8m+bdijH4TXR1ndUSwz51FNmDw=="></enclosure>
+<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Lyra is now Vega</h2><p>Lyra has a new name. Your fonts, lyrics and favorites came along.</p><h3>What it does</h3><ul><li><b>Letters you could pick up.</b> Foil balloons, liquid mirror, jelly and ice, in real 3D. They shatter, melt and fly away.</li><li><b>Vibes.</b> Every song is read as sad, calm, happy, hyped or dark, and everything on screen follows.</li><li><b>Velocity.</b> Words move on speed graphs, like in After Effects. Fast in, slow while they&#x27;re sung, fast out.</li><li><b>A look for every song.</b> Fonts, material, movement and background are chosen together. Keep one of 18 if you like it.</li><li><b>Letters that stretch.</b> Held notes grow wide, fast words squeeze together, and the chorus fills the screen.</li><li><b>Clips.</b> Save part of a song as a video, or only the words to lay over your own edits.</li><li><b>Album cover openings.</b> Songs open with their cover in glass, turning in beside the title.</li><li><b>Liquid backgrounds.</b> Every word makes waves in it, and a chorus splashes your whole screen.</li></ul>]]></description>
+<sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Vega/releases</sparkle:fullReleaseNotesLink>
+<enclosure url="https://github.com/wakeupbrk/Vega/releases/download/v3.0/Vega.dmg" length="12256256" type="application/octet-stream" sparkle:edSignature="gA5m3lzgarmLAA/mKnxRR4QDhPsdORaU88p5LYMc45eySUjxCgMfLQ41r8ltb8Fcs9KgE5lDP1RGZRYQ5gdzDw=="></enclosure>
 </item>
 </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 2rdFfg9M0bzAgkVw/6Nqdjpujw+HpoydbrlKNyNREJhs5L3juGm8XpqGRK3VP1VRF4X3DdLl8BnPDxtcln89Aw==
-length: 1848
+edSignature: /Qawkl9TaQaCFwG5ct1/lZli7X8kFotNUPaqwQJnZpz/7BD5r4sRP3NsBdCh9FHGwB2NWqDdlqVMPj4XSltdAA==
+length: 2305
 -->
