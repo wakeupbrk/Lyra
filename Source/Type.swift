@@ -54,6 +54,16 @@ final class TypeCase {
     self.gpu = gpu
     texture = Self.sheet(gpu, 2048)
   }
+  // Nobody looks: only a sliver of the sheet stays. The next word asks for a proper one.
+  func rest() { if tall > 16 { fresh(16) } }
+  // A long song with many faces needs a large sheet, the next one seldom does.
+  func turn() { if tall > 4096 { fresh(4096) } }
+  private func fresh(_ size: Int) {
+    tall = size
+    epoch += 1
+    texture = Self.sheet(gpu, tall)
+    (tiles, words, pen, stale) = ([:], [:], (2, 2, 0), true)
+  }
   private static func sheet(_ gpu: MTLDevice, _ tall: Int) -> MTLTexture {
     let d = MTLTextureDescriptor.texture2DDescriptor(
       pixelFormat: .r16Unorm, width: side, height: tall, mipmapped: true)
@@ -61,10 +71,13 @@ final class TypeCase {
     d.usage = .shaderRead
     d.storageMode = gpu.hasUnifiedMemory ? .shared : .managed
     let t = gpu.makeTexture(descriptor: d)!
-    let zero = [UInt16](repeating: 0, count: side * tall)
-    t.replace(
-      region: MTLRegionMake2D(0, 0, side, tall), mipmapLevel: 0, withBytes: zero,
-      bytesPerRow: side * 2)
+    // In strips: an array as large as the sheet would stay in the process for good, although it is given back.
+    let strip = 32, zero = [UInt16](repeating: 0, count: side * strip)
+    for y in stride(from: 0, to: tall, by: strip) {
+      t.replace(
+        region: MTLRegionMake2D(0, y, side, min(strip, tall - y)), mipmapLevel: 0, withBytes: zero,
+        bytesPerRow: side * 2)
+    }
     return t
   }
   // A word on a moving axis, every letter at its own place on it. bend: 0...1 for each letter.
@@ -202,12 +215,7 @@ final class TypeCase {
     if pen.y + h + 2 > tall {
       // Start a fresh, roomier sheet: ten faces need far more letters than one. The old one
       // stays alive for frames already in flight.
-      tall = min(8192, tall * 2)
-      epoch += 1
-      texture = Self.sheet(gpu, tall)
-      tiles = [:]
-      words = [:]
-      pen = (2, 2, 0)
+      fresh(max(2048, min(8192, tall * 2)))
     }
     let field = Self.distance(path, ox, oy, w, h)
     texture.replace(

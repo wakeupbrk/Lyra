@@ -70,10 +70,10 @@ The first time the Studio opens, Vega offers one 65 MB download of matching font
 
 ## Source
 
-Menu.swift holds the menu bar panel and windows, Studio.swift and Cards.swift the Studio. Lyrics.swift finds lyrics, Titles.swift turns the names of videos into names of songs, Sync.swift reads the files and follows the player, Words.swift knows languages, and Score.swift holds word timing. Tap.swift is where words are pasted and tapped along to. Render.swift and the .metal files draw, and Parcels.swift hands the letters to the graphics chip. Curtain.swift stops drawing behind a locked screen. Power.swift sets how much work a frame may be. What changed in a version is written in Release/News.json.
+Menu.swift holds the menu bar panel and windows, Studio.swift and Cards.swift the Studio. Lyrics.swift finds lyrics, Titles.swift turns the names of videos into names of songs, Sync.swift reads the files and follows the player, Words.swift knows languages, and Score.swift holds word timing. Tap.swift is where words are pasted and tapped along to. Render.swift and the .metal files draw, and Parcels.swift hands the letters to the graphics chip. Curtain.swift stops drawing behind a locked screen. Power.swift sets how much work a frame may be. Rest.swift lets go of all graphics memory a few seconds after the last picture, and slows a wallpaper that is mostly covered. What changed in a version is written in Release/News.json.
 
 ## Checks
 
-The copy that `build.sh dev` makes accepts `--check` for drawing without a window, with `--vega`, `--flow`, `--turn`, `--levels`, `--menus`, `--colors`, `--backdrops`, `--languages`, `--visuals` or `--surface` to run one part, and `--out` for the folder. `--check --hoard` weighs memory. `--check --live` shows the real windows. The film on the page is drawn by the same copy, see [Promo](Promo/README.md).
+The copy that `build.sh dev` makes accepts `--check` for drawing without a window, with `--vega`, `--flow`, `--turn`, `--levels`, `--menus`, `--colors`, `--backdrops`, `--languages`, `--visuals` or `--surface` to run one part, and `--out` for the folder. `--check --hoard` weighs memory, `--check --hoard rest` what is left when nothing is on. `--check --live` shows the real windows. The film on the page is drawn by the same copy, see [Promo](Promo/README.md).
 
 Physical monitor changes, Spaces, Mission Control and a real Intel Mac remain unverified. Vega has no distribution certificate or notarization.

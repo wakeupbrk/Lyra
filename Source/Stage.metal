@@ -775,6 +775,8 @@ float cover(texture2d<float> atlas,Ink v,thread float &d){
   if(v.piece.w>0.){
    // One piece of it, which may be round by now.
    int2 id=int2(v.piece.xy);float2 c=seat(id,v.piece.w);float e=1e3;
+   // Most of its square lies outside the letter. Nothing is there, unless the piece is a drop, which is small and round.
+   if(a<=0.&&(v.round<=0.||length(v.em-c)>.085+3.*max(fwidth(v.em.x),fwidth(v.em.y)))) return 0.;
    for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++) if(x!=0||y!=0){float2 o=seat(id+int2(x,y),v.piece.w);e=min(e,dot(v.em-(c+o)*.5,normalize(c-o)));}
    float mine=a*saturate(e/max(fwidth(e),1e-5)+.5);
    if(v.round>0.){

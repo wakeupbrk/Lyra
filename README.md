@@ -142,7 +142,7 @@ Japanese, Chinese, Korean, Arabic, Persian, Hebrew, Thai, Hindi, Azerbaijani, Ru
 
 <br>
 
-Choose under **Preferences → Power** how hard Vega works. **Auto** follows your battery, heat and graphics chip, and is right for most people. **Smooth** draws up to 120 frames per second, **Balanced** up to 60, and **Saver** 30 with a softer picture, for gaming and older Macs. The real frame rate depends on your display and what else is running.
+Choose under **Preferences → Power** how hard Vega works. **Auto** keeps your Mac cool: up to 60 frames per second, and less when the battery or the heat asks for it. It is right for most people. **Smooth** draws up to 120 frames per second at full sharpness and uses several times the power, **Balanced** up to 60, and **Saver** 30 with a softer picture, for gaming and older Macs. The real frame rate depends on your display and what else is running.
 
 </details>
 

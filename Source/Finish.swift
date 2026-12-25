@@ -125,6 +125,7 @@ extension Stage {
     let k = min(1, 1440 / Double(height))
     let w = Int(Double(width) * k), h = Int(Double(height) * k)
     if pool?.width != w || pool?.height != h { pool = sheet(w, h, [.renderTarget, .shaderRead]) }
+    poured = drew
     let e = onto(cmd, pool!)
     var view = view
     view[1].z = -1  // a liquid needs the room around every letter

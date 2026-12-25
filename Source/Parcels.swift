@@ -1,4 +1,5 @@
 import Metal
+import QuartzCore
 
 // What goes to the graphics chip anew with every frame: where each letter stands, and the drops on the glass. A new
 // buffer per frame is a hundred of them a second, and the driver keeps thousands for a while after they are used, more
@@ -7,7 +8,7 @@ final class Parcels {
   static let shared = Parcels()
   static var fresh = false  // checks only: the old way, to compare
   private let lock = NSLock()
-  private var free = [MTLBuffer]()
+  private var free = [(MTLBuffer, Double)]()  // and when it was last needed
   private var out = [MTLBuffer]()  // in the frame being drawn
   private(set) var made = 0
   func pack<T>(_ items: [T]) -> MTLBuffer? {
@@ -15,8 +16,8 @@ final class Parcels {
     guard need > 0 else { return nil }
     if Self.fresh { return Stage.gpu.makeBuffer(bytes: items, length: need, options: .storageModeShared) }
     lock.lock()
-    let k = free.indices.filter { free[$0].length >= need }.min { free[$0].length < free[$1].length }
-    let old = k.map { free.remove(at: $0) }
+    let k = free.indices.filter { free[$0].0.length >= need }.min { free[$0].0.length < free[$1].0.length }
+    let old = k.map { free.remove(at: $0).0 }
     lock.unlock()
     var size = 16384
     while size < need { size *= 2 }
@@ -33,13 +34,17 @@ final class Parcels {
     out = []
     cmd.addCompletedHandler { [self] _ in
       lock.lock()
-      free += used
-      if free.count > 8 { free = Array(free.sorted { $0.length > $1.length }.prefix(8)) }
+      let now = CACurrentMediaTime()
+      free += used.map { ($0, now) }
+      // A burst of letters needs megabytes, for a moment.
+      free.removeAll { now - $0.1 > 5 }
+      if free.count > 8 { free = Array(free.sorted { $0.0.length > $1.0.length }.prefix(8)) }
       lock.unlock()
     }
   }
   // A frame that was given up halfway: its buffers are simply let go.
   func begin() { out = [] }
+  func rest() { lock.withLock { free = [] } }
 }
 
 // Letters are laid over a grid of 8 by 6 cells. Neighbouring cells share their points, so 63 are worked out and not

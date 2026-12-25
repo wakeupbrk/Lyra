@@ -80,7 +80,8 @@ extension Model {
     func auto(_ b: Bool, _ l: Bool, _ h: Bool, _ w: Bool, _ s: Int) -> Power {
       Engine.pick(battery: b, low: l, hot: h, weak: w, strain: s)
     }
-    precondition(auto(false, false, false, false, 0) == .smooth && auto(true, false, false, false, 0) == .balanced)
+    // Smooth is only for whoever picks it.
+    precondition(auto(false, false, false, false, 0) == .balanced && Engine.rung(battery: false, low: false, hot: false, weak: false, strain: 0) == 1 && auto(true, false, false, false, 0) == .balanced)
     precondition(auto(false, true, false, false, 0) == .saver && auto(false, false, true, false, 0) == .saver)
     precondition(auto(false, false, false, true, 0) == .balanced && auto(true, true, true, true, 2) == .saver)
     let e = Engine()
@@ -92,8 +93,12 @@ extension Model {
     for k in 0..<600 { e.felt(0.015, 60, 200 + Double(k) / 60) }
     precondition(e.strain == 0)
     for k in 0..<120 { e.felt(0.020, 60, 300 + Double(k) / 45) }
-    precondition(e.strain >= 1 && Engine.rung(battery: false, low: false, hot: false, weak: false, strain: 2) == 2)
-    precondition(Engine.pick(battery: false, low: false, hot: false, weak: false, strain: 2) == .balanced)
+    precondition(e.strain >= 1 && Engine.rung(battery: false, low: false, hot: false, weak: false, strain: 1) == 2)
+    precondition(Engine.rung(battery: false, low: false, hot: false, weak: false, strain: 0, warm: true) == 2)
+    precondition(Engine.pick(battery: false, low: false, hot: false, weak: false, strain: 1) == .balanced)
+    let desk = CGRect(x: 0, y: 0, width: 1600, height: 1000)
+    precondition(Covered.part(desk, []) == 0 && Covered.part(desk, [CGRect(x: 0, y: 40, width: 1600, height: 960)]) > 0.9)
+    precondition(abs(Covered.part(desk, [CGRect(x: 0, y: 0, width: 800, height: 1000)]) - 0.5) < 0.01)
     light.power = nil
     light.gaming = true
     precondition(powerMode == .saver)

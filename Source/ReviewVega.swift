@@ -213,7 +213,7 @@ extension Model {
     }
     if CommandLine.arguments.contains("--cost") {
       let big = Stage(false)
-      let share = min(1, ((option("--power") == "2" ? 6e6 : 1e9) / (3456 * 2234.0)).squareRoot())
+      let share = min(1, ((option("--mp").flatMap(Double.init).map { $0 * 1e6 } ?? (option("--power") == "2" ? 6e6 : 1e9)) / (3456 * 2234.0)).squareRoot())
       big.aim(Int(3456 * share), Int(2234 * share))
       for r in rows {
         set(r)

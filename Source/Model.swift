@@ -169,6 +169,7 @@ class Model: ObservableObject {
     ) { [weak self] _ in self?.reconcile() }
     Curtain.start()
     let t = Timer(timeInterval: 0.15, repeats: true) { [weak self] _ in self?.poll() }
+    t.tolerance = 0.03
     timer = t
     RunLoop.main.add(t, forMode: .common)
     NotificationCenter.default.addObserver(
@@ -206,6 +207,7 @@ class Model: ObservableObject {
     if changed || fresh || next?.playing != track?.playing || next?.rate != track?.rate { track = next }
     if fresh { artwork() }
     if changed {
+      Stage.type.turn()
       titleScore = Self.title(next)
       titleScore.retime(look.graph)
       preview = false
@@ -240,8 +242,20 @@ class Model: ObservableObject {
   }
   weak var studio: Stage?
   var pace = 0.0
+  private var unseen: Double?
+  // Nothing on: poll() looks round once a second. Whoever opens something says so.
+  func hurry() { timer?.fireDate = Date() }
+  // Seconds between questions to the player. Behind a locked screen or a full-screen app nobody misses half a second.
+  private func asking(_ now: Double) -> Double {
+    let seen = Shell.shared.watching || !Curtain.closed && window?.occlusionState.contains(.visible) == true
+    unseen = seen ? nil : unseen ?? now
+    return unseen.map { now - $0 > 15 } ?? false ? 2 : budget.ask
+  }
   func poll() {
     Curtain.look(CACurrentMediaTime())
+    Rest.look(CACurrentMediaTime())
+    Covered.shared.look(CACurrentMediaTime(), self)
+    if player == nil, !testing, mode == 0, !Shell.shared.watching { timer?.fireDate = Date(timeIntervalSinceNow: 1) }
     reel()
     if !Curtain.closed, let stage = studio, let win = stage.window, win.isVisible,
       win.occlusionState.contains(.visible), !win.isMiniaturized,
@@ -260,12 +274,13 @@ class Model: ObservableObject {
       probe = nil
       lastReply = now
     } else if !testing {
-      if probe?.isRunning != true || probeFor != [chrome ? "yes" : "no", youtube ? "tube" : "none"] || pace != budget.ask || now - lastReply > 3 {
-        if now - lastReply > 3 && track != nil { receive(nil) }
+      let ask = asking(now), late = max(3, ask * 2.5)
+      if probe?.isRunning != true || probeFor != [chrome ? "yes" : "no", youtube ? "tube" : "none"] || pace != ask || now - lastReply > late {
+        if now - lastReply > late && track != nil { receive(nil) }
         if probe?.isRunning == true { probe?.terminate() }
         probe = nil
         probeFor = [chrome ? "yes" : "no", youtube ? "tube" : "none"]
-        pace = budget.ask
+        pace = ask
         lastReply = now
         let proc = Process()
         let pipe = Pipe()

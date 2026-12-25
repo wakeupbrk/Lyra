@@ -56,6 +56,7 @@ extension Model {
     light.level = 2
     light.online = false
     light.power = option("--power").flatMap(Int.init)
+    if light.power == 0 { Engine.shared.start() }  // Auto as it is on this Mac right now
     if let l = option("--lines") {
       let t = Track(name: u.deletingPathExtension().lastPathComponent, artist: "Local", album: "", source: "File", time: 0, playing: true)
       try FileManager.default.createDirectory(at: lib, withIntermediateDirectories: true)
@@ -133,8 +134,12 @@ extension Model {
       Curtain.asked = { true }
       precondition(state("just locked", 0.2))
       precondition(!state("locked", 2.5) && studio?.isPaused == true)
+      studio?.strip()  // as after a long time behind it, see Rest.swift
+      precondition(studio?.stripped == true && studio?.fields[0] == nil)
       Curtain.asked = { false }
       precondition(state("unlocked again", 0.4))
+      precondition(studio?.stripped == false && studio?.fields[0] != nil)
+      if let im = grab(.null, 1 << 3, UInt32(w.windowNumber), 1 << 0)?.takeRetainedValue() { try save(im, out.appendingPathComponent("awake.jpg")) }
       // A song that is already paused leaves the showreel alone; once it plays it takes over, and stays when it is paused.
       func old(_ playing: Bool) -> Track { Track(name: "Last night", artist: "A", album: "B", source: "Test", time: 40, playing: playing) }
       for _ in 0..<4 { receive(old(false)); wait(0.2) }
@@ -195,6 +200,18 @@ extension Model {
       let g = stage.gpu.sorted(), span = (stage.called.last ?? 0) - (stage.called.first ?? 0)
       print(String(format: "COST %@ %@ gpu p50 %.1f p90 %.1f p99 %.1f, %.0f frames a second, asked for %d, %.0f x %.0f", direction.id, Power(rawValue: light.power ?? 0)!.name + (light.power == 0 ? " steps down \(Engine.shared.strain)" : ""),
         g[g.count / 2], g[g.count * 9 / 10], g[g.count * 99 / 100], Double(stage.called.count) / max(0.1, span), stage.preferredFramesPerSecond, stage.drawableSize.width, stage.drawableSize.height))
+    }
+    // How even the frames came, the first two seconds left out.
+    if measure, let stage = w.contentView as? Stage, let first = stage.called.first {
+      let c = stage.called.filter { $0 > first + 2 }, gaps = zip(c.dropFirst(), c).map { ($0 - $1) * 1000 }.sorted()
+      // Those between which a frame was left out on purpose, because the words stood nearly still, are not late.
+      var meant = 0, late = 0, k = 0
+      for (a, b) in zip(c, c.dropFirst()) where b - a > 0.025 {
+        while k < stage.skipped.count, stage.skipped[k] < a { k += 1 }
+        if k < stage.skipped.count, stage.skipped[k] < b, b - a < 0.042 { meant += 1 } else { late += 1 }
+      }
+      if gaps.count > 50 { print("frames", gaps.count, "left out on purpose", meant, "late", late, terminator: " ") }
+      if gaps.count > 50 { print(String(format: "EVEN p50 %.1f p95 %.1f p99 %.1f worst %.1f ms, later than half a frame: %.1f%%", gaps[gaps.count / 2], gaps[gaps.count * 95 / 100], gaps[gaps.count * 99 / 100], gaps.last!, 100 * Double(gaps.filter { $0 > 25 }.count) / Double(gaps.count))) }
     }
     w.close()
   }

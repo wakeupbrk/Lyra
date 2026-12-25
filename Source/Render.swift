@@ -100,6 +100,11 @@ final class Stage: MTKView, MTKViewDelegate {
   }()
   static let queue = gpu.makeCommandQueue()!
   let motion = Choreographer(Stage.type)
+  private(set) static var ever = false
+  static let all = NSHashTable<Stage>.weakObjects()
+  // When it last made a picture; whether it has let go of its textures since, see Rest.swift.
+  var drew = -10.0, stripped = true, swept = 0.0, poured = 0.0
+  func forget() { (trays, lit, crossing) = ([:], -1, nil) }
   private var trays = [Int: [MTLTexture]]()  // what flat letters are laid out on, by width
   var fields: [MTLTexture?] = [nil, nil]  // the backdrop, and the one it is replacing
   private var crossing: (Int, Int)?, odd = false, lit = -1  // lit: the backdrop in fields[0]
@@ -212,6 +217,8 @@ final class Stage: MTKView, MTKViewDelegate {
     super.init(frame: .zero, device: Self.gpu)
     overlay = transparent
     self.tile = tile
+    Self.all.add(self)
+    Self.ever = true
     layer?.isOpaque = false
     clearColor = MTLClearColorMake(0, 0, 0, 0)
     delegate = self
@@ -229,7 +236,7 @@ final class Stage: MTKView, MTKViewDelegate {
   private func pace(_ now: Double) {
     let m = Model.shared
     let hz = window?.screen?.maximumFramesPerSecond ?? 60
-    if now - last > 1.6 / Double(min(hz, cap, max(1, preferredFramesPerSecond))) {
+    if !quiet, now - last > 1.6 / Double(min(hz, cap, max(1, preferredFramesPerSecond))) {
       slow += 1
       fast = 0
     } else {
@@ -249,7 +256,10 @@ final class Stage: MTKView, MTKViewDelegate {
     // Visualizers are made of sixtieths of a second.
     // They go on moving through a pause, so they stay smooth; only a long one saves power.
     let going = tile == nil && bill.act != nil ? Hearing.shared.paused < 60 : m.active
-    let fps = tile != nil || bill.act != nil ? min(60, going ? b.fps : 30) : m.active ? min(b.fps, cap, hz) : b.idle
+    let hidden = window is OutputPanel && Covered.shared.mostly
+    // A wallpaper between songs has no words to keep up with.
+    let waiting = window is OutputPanel && m.track == nil && !m.preview && !m.insisted
+    let fps = tile != nil || bill.act != nil ? min(60, going && !hidden ? b.fps : 30) : waiting ? b.idle : hidden ? min(30, b.idle) : m.active ? min(b.fps, cap, hz) : b.idle
     if preferredFramesPerSecond != fps { preferredFramesPerSecond = fps }
   }
   // The picture may be drawn smaller than the display and scaled up, which saves the most work.
@@ -265,14 +275,24 @@ final class Stage: MTKView, MTKViewDelegate {
     if let layer, layer.contentsScale != w.backingScaleFactor { layer.contentsScale = w.backingScaleFactor }
     if w.isVisible, size != drawableSize, size.width > 0 { drawableSize = size }
   }
-  private(set) var spent = [Double](), waited = [Double](), gpu = [Double](), called = [Double]()  // --measure only
+  private(set) var quiet = false
+  private var tock = false, blank = false
+  private(set) var spent = [Double](), waited = [Double](), gpu = [Double](), called = [Double](), skipped = [Double]()  // --measure only
   func draw(in view: MTKView) {
+    // Words that hardly move and a slow picture behind them look the same at half the pace.
+    tock.toggle()
+    if quiet, tock, offline == nil {
+      if measure { skipped.append(CACurrentMediaTime()) }
+      return
+    }
     let begun = measure ? CACurrentMediaTime() : 0
     defer { if measure, tile == nil, offline == nil { spent.append((CACurrentMediaTime() - begun) * 1000); called.append(begun) } }
     fit()
     guard offline != nil || window?.occlusionState.contains(.visible) == true,
       drawableSize.height > 0
     else { return }
+    drew = CACurrentMediaTime()
+    stripped = false
     let m = Model.shared
     var look = m.look
     // A card of the gallery shows its own direction, whatever is set for the lyrics.
@@ -347,6 +367,8 @@ final class Stage: MTKView, MTKViewDelegate {
     // A body has one place at a time; several exposures of it would run together.
     let solid = dress.0.body && scene == nil
     (motion.solid, motion.stuff) = (solid, dress.0.id)
+    // Words that move at all, however slowly, get every frame.
+    let still = !moving && !solid
     var shots = !moving || solid ? 1 : min(budget.shots, liquid ? 6 : [4, 6].contains(style) ? 12 : 20)
     if moving, shots > 1 {
       // As many samples as the movement needs: none lies further from the next than a few pixels,
@@ -359,6 +381,8 @@ final class Stage: MTKView, MTKViewDelegate {
       let (far, area) = motion.travel(n)
       let most = area > 1.6 ? min(shots, 10) : area > 0.8 ? min(shots, 14) : shots
       shots = min(most, max(2, Int((far / 0.011).rounded(.up)) + 1))
+      // A line in hundreds of pieces: each is small and gone at once, so fewer exposures do.
+      if budget != .smooth, n * shots > 900 { shots = max(min(shots, 5), 900 / n) }
     }
     motion.share = 1 / Double(shots)
     shotsNow = shots
@@ -398,8 +422,10 @@ final class Stage: MTKView, MTKViewDelegate {
       ? (self.scene ?? way.flatMap { w in scenes.firstIndex { $0.id == w.scenes[0] } } ?? prefs.scene, melt) : m.scenery.shown(prefs.scene, now)
     // Halftone dots have a size of their own, and a caption is small print: both stay as they are.
     let pixels = drawableSize.width * drawableSize.height, load = reach
+    // Below Smooth, frames smeared by movement are drawn a little smaller too.
+    let hasty = budget != .smooth && !solid && shots >= 5 ? 0.75 : 1.0
     let coarse = plain && !bare && scenes[scene].id != 7 && leaving.map { scenes[$0.0].id != 7 } ?? true && (offline == nil || gauged)
-      ? gauge.pick(pixels, load, solid, 1 / Double(offline != nil ? 60 : max(1, preferredFramesPerSecond))) : 1
+      ? min(hasty, gauge.pick(pixels, load, solid, 1 / Double(offline != nil ? 60 : max(1, preferredFramesPerSecond)))) : 1
     let work = Gauge.work(pixels, load, solid, coarse)
     guard var cmd = Self.queue.makeCommandBuffer() else { return }
     Parcels.shared.begin()
@@ -449,7 +475,9 @@ final class Stage: MTKView, MTKViewDelegate {
       odd.toggle()
       // A heavy picture is refreshed every other frame when the display runs faster than 60 Hz,
       // and any picture while letters rush past in front of it.
-      let rest = leaving == nil && (scenes[scene].heavy && offline == nil && preferredFramesPerSecond > 60 || coarse < 1)
+      // Below Smooth that goes for every picture: they drift, and the words in front keep the full pace.
+      let calm = scenes[scene].heavy ? preferredFramesPerSecond > 60 : false
+      let rest = leaving == nil && ((calm || budget != .smooth && preferredFramesPerSecond >= 60 && !quiet) && offline == nil || coarse < 1)
         && lit == scene && fields[0] != nil && odd
       if !rest, leaving == nil || both || odd {
         shine(cmd, scene, uniforms, budget.field)
@@ -464,6 +492,12 @@ final class Stage: MTKView, MTKViewDelegate {
     }
 
     lap("1 backdrop")
+    // Floating lyrics between two songs or lines: a clear picture on top of a clear one is work for nothing.
+    if overlay, plain, offline == nil {
+      let empty = motion.out.isEmpty && !bare && cover == nil
+      defer { blank = empty }
+      if empty, blank { return }
+    }
     var drawable: CAMetalDrawable?
     let target: MTLTexture
     if let offline {
@@ -618,8 +652,11 @@ final class Stage: MTKView, MTKViewDelegate {
       blit.synchronize(resource: offline)
       blit.endEncoding()
     }
+    // The next frame may wait if this one was calm all over.
+    let calm = still && tile == nil && budget != .smooth && preferredFramesPerSecond == 60 && going == nil && leaving == nil
+      && bill.act == nil && bill.gone == nil && beads.isEmpty && slab == nil && surge.0 <= 0
     if offline == nil, tile == nil, m.powerMode == .auto {
-      let fps = preferredFramesPerSecond
+      let fps = quiet ? preferredFramesPerSecond / 2 : preferredFramesPerSecond
       cmd.addCompletedHandler { c in
         let cost = c.gpuEndTime - c.gpuStartTime
         DispatchQueue.main.async { Engine.shared.felt(cost, fps, now) }
@@ -641,6 +678,8 @@ final class Stage: MTKView, MTKViewDelegate {
         DispatchQueue.main.async { self?.record(p) }
       }
     }
+    quiet = calm
+    sweep(now)
     if let d = drawable { cmd.present(d) }
     Parcels.shared.post(cmd)
     cmd.commit()
@@ -696,7 +735,7 @@ final class Stage: MTKView, MTKViewDelegate {
       row("gpu", gpu)
       row("between calls", zip(called.dropFirst(), called).map { ($0 - $1) * 1000 })
       print("   asked for", preferredFramesPerSecond, "a second")
-      (spent, waited, gpu, called) = ([], [], [], [])
+      (spent, waited, gpu, called, skipped) = ([], [], [], [], [])
       fflush(stdout)
       times = [p]
     }

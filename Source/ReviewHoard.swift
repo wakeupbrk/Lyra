@@ -1,4 +1,5 @@
 import AppKit
+import MetalKit
 import SwiftUI
 
 extension Model {
@@ -43,6 +44,38 @@ extension Model {
       wait(0.2)
     }
     var peaks = [(String, Double)]()
+    // --hoard rest: a song in every look, then nobody looks. What is left, and does the picture come back the same?
+    if part == "rest" {
+      (light.level, light.online, light.power) = (2, false, 1)
+      for d in directions { m.look.direction = d.id; play() }
+      func still() -> [UInt8] {
+        for k in 0..<3 { (reviewTime, reviewClock) = (1.2, session + 50 + Double(k)); autoreleasepool { stage.draw(in: stage) } }
+        let t = stage.offline!
+        var b = [UInt8](repeating: 0, count: t.width * t.height * 4)
+        t.getBytes(&b, bytesPerRow: t.width * 4, from: MTLRegionMake2D(0, 0, t.width, t.height), mipmapLevel: 0)
+        return b
+      }
+      let before = still(), busy = weigh()
+      wait(Rest.patience + 0.5)
+      stage.strip()  // the view of a check draws into its own picture, which look() leaves alone
+      Rest.look(CACurrentMediaTime())
+      precondition(Rest.asleep)
+      wait(1)
+      let idle = weigh()
+      if CommandLine.arguments.contains("--loud") {
+        for tool in [["/usr/bin/footprint", "\(getpid())"], ["/usr/bin/heap", "-s", "\(getpid())"]] {
+          let p = Process()
+          (p.executableURL, p.arguments) = (URL(fileURLWithPath: tool[0]), Array(tool.dropFirst()))
+          try p.run()
+          p.waitUntilExit()
+        }
+      }
+      let after = still()
+      let far = zip(before, after).reduce(0) { max($0, abs(Int($1.0) - Int($1.1))) }
+      print(String(format: "rest: playing %.0f MB (graphics %.0f), asleep %.0f MB (graphics %.0f), awake again %.0f MB, largest difference in the picture %d of 255", busy.all, busy.graphics, idle.all, idle.graphics, weigh().all, far))
+      precondition(idle.all < busy.all * 0.7)
+      return
+    }
     let steps: [(String, () -> Void)]
     switch part {
     case "songs":

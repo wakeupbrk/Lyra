@@ -6,7 +6,7 @@ final class Splash {
   // The same layout as Bead in Lens.metal.
   struct Bead { var place = SIMD4<Float>(), look = SIMD4<Float>() }
   static let life = 6.0
-  private var canvas = [Int: MTLTexture](), small: MTLTexture?
+  private var canvas = [Int: MTLTexture](), small: MTLTexture?, used = [Int: Double](), wet = 0.0
   private static func made(_ v: String, _ f: String, _ over: Bool) -> MTLRenderPipelineState {
     let lib = try! Stage.gpu.makeLibrary(URL: Bundle.main.url(forResource: "Stage", withExtension: "metallib")!)
     let p = MTLRenderPipelineDescriptor()
@@ -73,6 +73,7 @@ final class Splash {
   }
   // Where the picture goes first when it is drawn coarser than the screen, or when drops look at it.
   func sheet(_ w: Int, _ h: Int) -> MTLTexture {
+    used[w] = CACurrentMediaTime()
     if let c = canvas[w], c.height == h { return c }
     if canvas.count > 5 { canvas.removeAll() }  // the window has been resized
     let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
@@ -80,6 +81,12 @@ final class Splash {
     d.storageMode = .private
     canvas[w] = Stage.gpu.makeTexture(descriptor: d)!
     return canvas[w]!
+  }
+  func rest() { (canvas, small, used) = ([:], nil, [:]) }
+  func sweep(_ now: Double) {
+    let now = CACurrentMediaTime()
+    for (w, t) in used where now - t > 8 { (canvas[w], used[w]) = (nil, nil) }
+    if now - wet > 8 { small = nil }
   }
   func finish(_ cmd: MTLCommandBuffer, _ from: MTLTexture, _ target: MTLTexture, _ beads: [Bead]) {
     func pass(_ to: MTLTexture) -> MTLRenderCommandEncoder {
@@ -92,6 +99,7 @@ final class Splash {
       return e
     }
     if !beads.isEmpty {
+      wet = CACurrentMediaTime()
       // They show the picture small, so half of it is plenty.
       let (w, h) = (max(1, target.width / 2), max(1, target.height / 2))
       if small?.width != w || small?.height != h {

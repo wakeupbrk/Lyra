@@ -267,6 +267,7 @@ final class Bill {
   private(set) var act: Act?, gone: Act?
   private var start = -10.0, changing = false
   var id: Int? { act?.visual.id }
+  func rest() { (act, gone, changing) = (nil, nil, false) }
   // How far the change has come, 1 when there is none.
   func part(_ now: Double) -> Double { changing ? smooth((now - start) / Self.length) : 1 }
   var covers: Bool { act != nil && !changing }  // nothing of the ordinary background shows

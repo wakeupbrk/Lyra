@@ -61,6 +61,8 @@ final class Stills: ObservableObject {
   private var made = [Show: Int](), queue = [Show](), stage: Stage?
   // Colours or the background changed: whatever is on the shelf asks again.
   func age() { round += 1 }
+  // The window is closed: they are drawn again when it opens.
+  func rest() { if queue.isEmpty { (images, made) = ([:], [:]) } }
   func want(_ s: Show) {
     guard made[s] != round, !queue.contains(s) else { return }
     queue.append(s)

@@ -17,6 +17,7 @@ final class Water {
     return Stage.gpu.makeTexture(descriptor: d)!
   }
   private var scene: MTLTexture?
+  func rest() { (surface, press, slope, scene) = ([], [], nil, nil) }
   // The backdrop as it looks through the waves, half as sharp at most.
   func picture(_ cmd: MTLCommandBuffer, _ field: MTLTexture, _ much: Float, _ asp: Double, _ tint: SIMD3<Float>) -> MTLTexture? {
     guard let slope, let p = Stage.pipes.steps["waterScene"] else { return nil }

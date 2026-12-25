@@ -18,8 +18,12 @@ final class Bodies {
     d.storageMode = .private
     return Stage.gpu.makeTexture(descriptor: d)!
   }
+  private var used = 0.0
+  func rest() { (mass, press, skin, peak, tilt, soft, sharp, seeds, pairs) = (nil, nil, nil, nil, nil, nil, nil, [], []) }
+  func sweep(_ now: Double) { if mass != nil, CACurrentMediaTime() - used > 8 { rest() } }
   var fine: Double?  // checks only: lines of the shape map
   private func prepare(_ width: Int, _ height: Int, _ most: Double) {
+    used = CACurrentMediaTime()
     let k = min(1, most / Double(height)), w = Int(Double(width) * k), h = Int(Double(height) * k)
     guard mass?.width != w || mass?.height != h else { return }
     mass = sheet(w, h, Stage.ink, [.renderTarget, .shaderRead])
@@ -40,7 +44,7 @@ final class Bodies {
     _ cmd: MTLCommandBuffer, _ stage: Stage, _ buffer: MTLBuffer, _ view: [SIMD4<Float>], _ width: Int, _ height: Int, _ turn: Turn, _ veil: Double,
     _ budget: Budget, _ over: Float
   ) -> Bulk {
-    prepare(width, height, fine ?? (budget == .smooth ? 1120 : budget == .balanced ? 960 : budget == .light ? 840 : 720))
+    prepare(width, height, fine ?? (budget == .smooth ? 1120 : budget == .balanced ? 840 : budget == .light ? 740 : 660))
     let (w0, h0) = (max(1, width), max(1, height))
     let pass = MTLRenderPassDescriptor()
     for (i, t) in [mass!, press!].enumerated() {

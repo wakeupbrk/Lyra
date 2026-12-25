@@ -12,7 +12,7 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
   private var item: NSStatusItem!
   private var studio: NSWindow?
   private var news: NSWindow?, tapper: NSWindow?
-  private let popover = NSPopover()
+  private var popover = NSPopover()
   private var outside: Any?
   var watching: Bool { studioOpen || popover.isShown || tapper?.isVisible == true }
 
@@ -37,10 +37,6 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
     item.button?.toolTip = "Vega"
     item.button?.target = self
     item.button?.action = #selector(togglePanel)
-
-    popover.behavior = .transient
-    popover.hasFullSizeContent = true
-    popover.delegate = self
 
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
       guard e.keyCode == 53 else { return e }
@@ -101,6 +97,7 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
     studio?.makeKeyAndOrderFront(nil)
     NSApp.activate()
     studioOpen = true
+    Model.shared.hurry()
     // The page about this version stays in front of the window, also when the Dock icon is clicked.
     if News.waiting { openNews() } else if news?.isVisible == true { news?.makeKeyAndOrderFront(nil) }
   }
@@ -128,6 +125,7 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
       w.contentView = view
       w.setContentSize(WhatsNew.size)
       w.center()
+      w.delegate = self
       news = w
     }
     news?.makeKeyAndOrderFront(nil)
@@ -152,13 +150,20 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
     w.contentView = view
     w.setContentSize(view.fittingSize)
     w.center()
+    w.delegate = self
     tapper = w
     w.makeKeyAndOrderFront(nil)
     NSApp.activate()
   }
   @objc func closeStudio() { studio?.close() }
   func windowWillClose(_ note: Notification) {
-    guard let w = note.object as? NSWindow, w === studio else { return }
+    guard let w = note.object as? NSWindow else { return }
+    if w === news || w === tapper {
+      // Closed for good: the page has a moving picture in it, which would stay in memory.
+      if w === news { news = nil } else { tapper = nil }
+      DispatchQueue.main.async { w.contentView = nil }
+    }
+    guard w === studio else { return }
     Model.shared.persist()
     studio = nil
     studioOpen = false
@@ -175,6 +180,12 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
   }
   private func openPanel() {
     guard let button = item.button else { return }
+    Model.shared.hurry()
+    // A new one every time: a closed one keeps its window and the picture of it.
+    popover = NSPopover()
+    popover.behavior = .transient
+    popover.hasFullSizeContent = true
+    popover.delegate = self
     let host = NSHostingController(rootView: MenuPanel())
     host.sizingOptions = .preferredContentSize
     popover.contentViewController = host
@@ -193,6 +204,7 @@ final class Shell: NSObject, ObservableObject, NSApplicationDelegate, NSWindowDe
     if let outside { NSEvent.removeMonitor(outside) }
     outside = nil
     popover.contentViewController = nil
+    popover = NSPopover()
     Model.shared.persist()
   }
 

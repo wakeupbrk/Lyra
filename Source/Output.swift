@@ -109,6 +109,7 @@ extension Model {
     show(n)
   }
   func show(_ n: Int) {
+    hurry()
     // Hiding the menu bar announces a screen change while this is still running. Answering that
     // with another show() used to leave a second Cinema window behind that nothing could close.
     if testing || presenting { return }

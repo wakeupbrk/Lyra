@@ -19,6 +19,14 @@ struct Glass: ViewModifier {
     }
   }
 }
+// Each pane of glass keeps adapting to the picture that moves behind it, and took half the processor time of the window.
+// Together in one container they do it once.
+struct Panes<C: View>: View {
+  @ViewBuilder let inside: C
+  var body: some View {
+    if #available(macOS 26.0, *) { GlassEffectContainer(spacing: 0) { inside } } else { inside }
+  }
+}
 extension View {
   func glass(_ round: Double = 20, _ dim: Double = 0.30) -> some View { modifier(Glass(round: round, dim: dim)) }
 }
@@ -82,7 +90,8 @@ struct Studio: View {
   @State var loved = false
   @State var advanced = false
   @State private var awake = true
-  @State private var stirred = Date()
+  private final class Stir { var at = Date() }
+  @State private var stirred = Stir()  // not a value: the window would be laid out anew with every movement of the mouse
   var watching = true  // checks draw the window with its controls
 
   func eyebrow(_ s: String) -> some View {
@@ -430,11 +439,11 @@ struct Studio: View {
   // ---- Coming and going ----
   private var up: Bool { awake || !watching || m.light.shy == false || m.track?.playing != true || pack.asking || m.syncAsking || NSWorkspace.shared.isVoiceOverEnabled }
   private func stir() {
-    stirred = Date()
+    stirred.at = Date()
     if !awake { withAnimation(.spring(duration: 0.4)) { awake = true } }
   }
   private func doze() {
-    guard awake, -stirred.timeIntervalSinceNow > 4.5, NSEvent.pressedMouseButtons == 0 else { return }
+    guard awake, -stirred.at.timeIntervalSinceNow > 4.5, NSEvent.pressedMouseButtons == 0 else { return }
     withAnimation(.easeInOut(duration: 0.7)) { awake = false }
     if NSApp.isActive { NSCursor.setHiddenUntilMouseMoves(true) }
   }
@@ -454,7 +463,7 @@ struct Studio: View {
             Spacer()
             LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom).frame(height: 300)
           }.allowsHitTesting(false).transition(.opacity)
-          VStack(spacing: 10) {
+          Panes { VStack(spacing: 10) {
             top
             HStack(alignment: .bottom, spacing: 12) {
               VStack(alignment: .leading, spacing: 10) {
@@ -470,7 +479,7 @@ struct Studio: View {
               }
               panel.frame(maxHeight: .infinity, alignment: .top)
             }.padding(.horizontal, 14).padding(.bottom, 14)
-          }.transition(.opacity)
+          } }.transition(.opacity)
         }
       }
     }.frame(minWidth: 1040, minHeight: 706).background(Color.black).ignoresSafeArea()

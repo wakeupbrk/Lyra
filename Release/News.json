@@ -1,50 +1,30 @@
 {
-  "version": "3.0",
-  "title": "Lyra is now Vega",
-  "note": "Lyra has a new name. Your fonts, lyrics and favorites came along.",
+  "version": "3.1",
+  "title": "Easy on your Mac",
+  "note": "Everything looks the same, with far less heat. If you're coming from Lyra: Vega is its new name, and your fonts, lyrics and favorites come along.",
   "groups": [
     {
-      "name": "What it does",
+      "name": "What's new",
       "items": [
         {
-          "icon": "cube.transparent",
-          "name": "Letters you could pick up",
-          "text": "Foil balloons, liquid mirror, jelly and ice, in real 3D. They shatter, melt and fly away."
+          "icon": "leaf",
+          "name": "Much less heat",
+          "text": "As a wallpaper, Vega uses about a third of the graphics power it did, or less. Measured on an M1 Pro."
         },
         {
-          "icon": "theatermasks",
-          "name": "Vibes",
-          "text": "Every song is read as sad, calm, happy, hyped or dark, and everything on screen follows."
+          "icon": "memorychip",
+          "name": "Memory given back",
+          "text": "A few seconds after you close Vega, its memory is freed. It could hold over 300 MB before, now it's around 50 MB."
         },
         {
-          "icon": "point.topleft.down.to.point.bottomright.curvepath",
-          "name": "Velocity",
-          "text": "Words move on speed graphs, like in After Effects. Fast in, slow while they're sung, fast out."
+          "icon": "macwindow",
+          "name": "A lighter Studio",
+          "text": "The Studio window needs about half the processor time it did."
         },
         {
-          "icon": "movieclapper",
-          "name": "A look for every song",
-          "text": "Fonts, material, movement and background are chosen together. Keep one of 18 if you like it."
-        },
-        {
-          "icon": "textformat.size",
-          "name": "Letters that stretch",
-          "text": "Held notes grow wide, fast words squeeze together, and the chorus fills the screen."
-        },
-        {
-          "icon": "film",
-          "name": "Clips",
-          "text": "Save part of a song as a video, or only the words to lay over your own edits."
-        },
-        {
-          "icon": "square.stack.3d.down.right",
-          "name": "Album cover openings",
-          "text": "Songs open with their cover in glass, turning in beside the title."
-        },
-        {
-          "icon": "circle.hexagongrid",
-          "name": "Liquid backgrounds",
-          "text": "Every word makes waves in it, and a chorus splashes your whole screen."
+          "icon": "speedometer",
+          "name": "Power, your way",
+          "text": "Auto now runs at up to 60 frames per second. For up to 120, choose Smooth in Preferences → Power. It uses more energy."
         }
       ]
     }

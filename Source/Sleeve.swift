@@ -41,6 +41,7 @@ final class Sleeve {
   static func aside(_ asp: Double) -> SIMD4<Double> { asp > 1.1 ? [0.42, 0, 0.055, 0] : [0, 0.46, 0, 0] }
   // The background with the cover hanging in it: what solid letters in front of the cover mirror and bend.
   private var scene: MTLTexture?
+  func rest() { (picture, texture, scene) = (nil, nil, nil) }
   func behind(_ cmd: MTLCommandBuffer, _ field: MTLTexture, _ art: MTLTexture, _ slab: Slab) -> MTLTexture? {
     if scene?.width != field.width || scene?.height != field.height || scene?.pixelFormat != field.pixelFormat {
       let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: field.pixelFormat, width: field.width, height: field.height, mipmapped: false)
