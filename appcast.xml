@@ -4,16 +4,16 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
 <channel>
 <title>Vega</title>
 <item>
-<title>Vega 3.0</title>
-<sparkle:version>13</sparkle:version>
-<sparkle:shortVersionString>3.0</sparkle:shortVersionString>
+<title>Vega 3.1</title>
+<sparkle:version>14</sparkle:version>
+<sparkle:shortVersionString>3.1</sparkle:shortVersionString>
 <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Lyra is now Vega</h2><p>Lyra has a new name. Your fonts, lyrics and favorites came along.</p><h3>What it does</h3><ul><li><b>Letters you could pick up.</b> Foil balloons, liquid mirror, jelly and ice, in real 3D. They shatter, melt and fly away.</li><li><b>Vibes.</b> Every song is read as sad, calm, happy, hyped or dark, and everything on screen follows.</li><li><b>Velocity.</b> Words move on speed graphs, like in After Effects. Fast in, slow while they&#x27;re sung, fast out.</li><li><b>A look for every song.</b> Fonts, material, movement and background are chosen together. Keep one of 18 if you like it.</li><li><b>Letters that stretch.</b> Held notes grow wide, fast words squeeze together, and the chorus fills the screen.</li><li><b>Clips.</b> Save part of a song as a video, or only the words to lay over your own edits.</li><li><b>Album cover openings.</b> Songs open with their cover in glass, turning in beside the title.</li><li><b>Liquid backgrounds.</b> Every word makes waves in it, and a chorus splashes your whole screen.</li></ul>]]></description>
+<description><![CDATA[<style>:root{color-scheme:light dark}body{font:13px -apple-system,sans-serif;line-height:1.45}h2{font-size:17px;margin:0 0 4px}h3{font-size:13px;margin:16px 0 4px}ul{margin:0;padding-left:18px}li{margin:5px 0}</style><h2>Easy on your Mac</h2><p>Everything looks the same, with far less heat. If you&#x27;re coming from Lyra: Vega is its new name, and your fonts, lyrics and favorites come along.</p><h3>What&#x27;s new</h3><ul><li><b>Much less heat.</b> As a wallpaper, Vega uses about a third of the graphics power it did, or less. Measured on an M1 Pro.</li><li><b>Memory given back.</b> A few seconds after you close Vega, its memory is freed. It could hold over 300 MB before, now it&#x27;s around 50 MB.</li><li><b>A lighter Studio.</b> The Studio window needs about half the processor time it did.</li><li><b>Power, your way.</b> Auto now runs at up to 60 frames per second. For up to 120, choose Smooth in Preferences → Power. It uses more energy.</li></ul>]]></description>
 <sparkle:fullReleaseNotesLink>https://github.com/wakeupbrk/Vega/releases</sparkle:fullReleaseNotesLink>
-<enclosure url="https://github.com/wakeupbrk/Vega/releases/download/v3.0/Vega.dmg" length="12256256" type="application/octet-stream" sparkle:edSignature="gA5m3lzgarmLAA/mKnxRR4QDhPsdORaU88p5LYMc45eySUjxCgMfLQ41r8ltb8Fcs9KgE5lDP1RGZRYQ5gdzDw=="></enclosure>
+<enclosure url="https://github.com/wakeupbrk/Vega/releases/download/v3.1/Vega.dmg" length="12260352" type="application/octet-stream" sparkle:edSignature="CCiBigx53VvUV7lXT+Z9As0+1OcMc/O5+bKKLwKEMY+v1ug+Ifug5V7LFcKQ+dn1tMmyS8YJS5pVWWUEmMFHAA=="></enclosure>
 </item>
 </channel>
 </rss><!-- sparkle-signatures:
-edSignature: /Qawkl9TaQaCFwG5ct1/lZli7X8kFotNUPaqwQJnZpz/7BD5r4sRP3NsBdCh9FHGwB2NWqDdlqVMPj4XSltdAA==
-length: 2305
+edSignature: E4BpsQt7dnvav+PgwgBvKse+nJAy1Bo/U+MEcC5JBBqG4MWhW0bgj7lYN94v6kSS48aMmNVb+dBCvZK3Id4gDA==
+length: 1997
 -->
